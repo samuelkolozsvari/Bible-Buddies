@@ -1,0 +1,63 @@
+{
+  "name": "muki",
+  "productName": "Muki",
+  "version": "1.0.0",
+  "description": "Co-op party game for 2-8 players: one big screen, phones are the controllers",
+  "author": "Muki",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "test": "node --test test.js",
+    "dist:mac": "electron-builder --mac -c.directories.output=dist/mac",
+    "dist:win": "electron-builder --win -c.directories.output=dist/win"
+  },
+  "build": {
+    "appId": "game.muki.app",
+    "files": [
+      "main.js",
+      "server.js",
+      "public/**"
+    ],
+    "mac": {
+      "category": "public.app-category.games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
