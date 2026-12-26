@@ -18,7 +18,7 @@ Free to download. No account, no app on the phones, no internet needed while you
 
 - **Everybody plays.** Scan the code, pick a hero, press READY. Your phone is the controller.
 - **25 missions from Noah to Paul**, in the order of the Bible, and each needs all of you.
-- **Carry one another. Or throw.** When it goes wrong, the screen says who did it.
+- **Carry one another. Or throw.** If one falls or is caught, you all start again, and the screen says who did it.
 - **A short film after every mission** tells the story behind it, with a narrator, music and the chapter to read.
 - **English and Hungarian**, with old hymns as music.
 
@@ -87,7 +87,8 @@ Beállítások alatt válaszd a magyar nyelvet. 25 küldetés, és mindegyik ut�
 | One Hundred and Fifty-Three | John 21 | cast the net on the right side, then pull it in together, in time with the waves | To God Be the Glory |
 | Shipwreck at Malta | Acts 27 | leave the breaking ship on planks and a raft until everyone is on land | Eternal Father, Strong to Save (Melita) |
 
-When something goes wrong, the screen says who did it. After every mission there is a time to beat, up to three prizes, and a narrated film of about twenty seconds; JUMP on
+Whoever falls into a gap or the sea, stays behind on the race to the tomb, moves while the lions look or is caught by a guard starts the mission
+again for everybody, and the screen says who it was. After every mission there is a time to beat, up to three prizes, and a narrated film of about twenty seconds; JUMP on
 every phone, or `Enter`, skips it.
 
 Heroes: Noah, Moses, Miriam, David, Esther, Samson, Ruth, Daniel, Mary, Joseph, Deborah, Jonah, Jesus and Paul. The story text is
@@ -104,7 +105,8 @@ One phone is one player: a second tab on the same phone takes over the hero it a
 Phones have left, right, JUMP and the yellow button: GRAB, then THROW. Running throws far, standing still throws high. Whoever
 is carried can JUMP off. In Jericho the same button is your voice, and on the roof it lets down the rope. You can stand on each other's heads. The banner at the top of the screen always says what to do next.
 
-The menu has missions, players (remove a phone that wandered off), language, music and sound volume, and full screen. During
+The menu has missions, players (remove a phone that wandered off), language, music and sound volume, and full screen. The music of a story film is as loud as its narrator needs, even if the
+music of the game is turned down; at 0 it is off. During
 a mission, `Esc` or the ☰ button on any phone pauses the game and opens it; it is steered on the computer. Finished missions get a
 tick, and Play continues at the first one without.
 

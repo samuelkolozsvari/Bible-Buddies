@@ -1,5 +1,5 @@
 // Bots play every mission through the same inputs a phone sends, with 2 to 8 players.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { TUNES, SCALE, read } from './public/tunes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,7 +73,11 @@ function course(g, p, i) {
   if (!p.ground) return RIGHT | up;
   if (p.push?.kind === 'stone') return RIGHT | (p.push.h < 150 && p.push.x + p.push.w > (PUSH[L.key] ?? -1) - 3 ? JUMP : 0);
   const edge = p.ground.x + p.ground.w, on = S.some(s => s.on && s !== p.ground && s.x <= edge + 25 && s.x + s.w > edge + 25 && s.y >= p.ground.y - 260 && s.kind !== 'pit');
-  return RIGHT | (block || (!p.ground.id && !on && x > edge - 22) ? JUMP : 0);
+  if (p.ground.id) {   // from a friend's head it is a long step down: over a hole, jump
+    const low = root(p) ?? p.ground, end = low.x + low.w, far = S.some(s => s.on && s.x <= end + 25 && s.x + s.w > end + 25 && s.y >= low.y - 260 && s.kind !== 'pit');
+    return RIGHT | (block || (!far && x > end - 150) ? JUMP : 0);
+  }
+  return RIGHT | (block || (!on && x > edge - 22) ? JUMP : 0);
 }
 // Two ends of one load: the front goes ahead over a hole, the back follows once the load is across.
 function bear(g, p, i, o) {
@@ -82,7 +86,7 @@ function bear(g, p, i, o) {
   if (p.ground) { p.aim = x; p.back = false; }
   if (!p.ground) return p.back ? LEFT | up : (x > p.aim + 180 && front ? 0 : RIGHT) | up;
   const t = o.x + (front ? 212 - k * 14 : -60 - k * 14);
-  if (hole && t > x && x > edge - 50 && x < edge) return o.x > edge + (front ? -110 : 150) ? RIGHT | JUMP : go(p, edge - 25, 4);
+  if (hole && t > x && x > edge - 50) return x > edge || o.x > edge + (front ? -110 : 150) ? RIGHT | JUMP : go(p, edge - 25, 4);
   // the way back over a hole
   const left = p.ground.x; if (t < x - 8 && !p.ground.id && x < left + 22 && left > 0 && !S.some(s => s.on && s !== p.ground && s.x <= left - 25 && s.x + s.w > left - 25 && s.kind !== 'pit')) { p.back = true; return LEFT | JUMP; }
   return go(p, t, 8) | (p.push ? JUMP : 0);
@@ -140,6 +144,8 @@ const bots = {
   },
   cord(g, p, i) {
     const L = g.L, F = L.floors, on = q => (q.home ? 99 : F.findIndex(s => feet(q) <= s.y + 1 && feet(q) > s.y - 90 && mid(q) > s.x - 27 && mid(q) < s.x + s.w + 27));
+    // the last floor where everybody stood together
+    L.check = F.find(s => g.crew.every(q => q.home || (q.x + PW > s.x && q.x < s.x + s.w && feet(q) <= s.y + 1 && feet(q) > s.y - 90)) && g.crew.some(q => q.ground === s)) ?? L.check ?? F[0];
     const low = F.indexOf(L.check), from = F[low], to = F[low + 1], f = L.solids.find(s => s.kind === 'ferry'), jump1 = !p.ground && p.vy < 0 ? JUMP : 0;
     if (L.hanging.has(p.id)) return (tick(g) ? JUMP : 0) | go(p, g.crew.filter(q => q.ground).map(mid).sort((a, b) => Math.abs(a - mid(p)) - Math.abs(b - mid(p)))[0] ?? L.check.x + L.check.w / 2);
     if (!to) return walk(g, p, L.goal.x + 110);
@@ -209,13 +215,15 @@ const bots = {
     return here === want ? walk(g, b, m.x) : here > want ? go(b, side ? 1900 : 20) : hop(b, way[here], way[here + 1]);
   },
   jonah(g, p, i) {
-    const L = g.L, o = p.holds, { ship } = L, m = ship.x + ship.w / 2, way = mid(p) < m ? -1 : 1, over = go(p, way < 0 ? 0 : 1920);
+    const L = g.L, o = p.holds, { ship } = L, l = ship.x, r = l + ship.w, m = l + ship.w / 2, x = mid(p), way = x < m ? -1 : 1, rail = way < 0 ? x - l : r - x, out = way < 0 ? LEFT : RIGHT;
+    // whoever stands at the rail of a rolling ship steps back first
+    if (rail < 80) return way < 0 ? RIGHT : LEFT;
     if (!p.ground && !o) return fly(p);
     if (L.lot === p.id && !o) return go(p, m, 60);
-    if (o) return (o.id && L.lot !== o.id) ? (tick(g) ? SING : 0) : over | ((way < 0 ? mid(p) < ship.x + 260 : mid(p) > ship.x + ship.w - 260) && tick(g) ? SING : 0);
-    const chosen = g.crew.find(q => q.id === L.lot), loose = L.things.filter(o => !o.by && o.ground).sort((a, b) => Math.abs(mid0(a) - mid(p)) - Math.abs(mid0(b) - mid(p)));
+    if (o) return o.id && L.lot !== o.id ? go(p, m, 200) || (tick(g) ? SING : 0) : out | (rail < 260 && tick(g) ? SING : 0);
+    const chosen = g.crew.find(q => q.id === L.lot), loose = L.things.filter(o => !o.by && o.ground).sort((a, b) => Math.abs(mid0(a) - x) - Math.abs(mid0(b) - x));
     const target = chosen ? (chosen.by ? null : i < 3 && chosen) : loose[i % Math.max(1, loose.length)];
-    return target ? go(p, mid0(target), 20) | (close(p, target) && tick(g) ? SING : 0) | (p.push ? JUMP : 0) : go(p, m, 200);
+    return target ? go(p, Math.max(l + 100, Math.min(r - 100, mid0(target))), 20) | (close(p, target) && tick(g) ? SING : 0) | (p.push ? JUMP : 0) : go(p, m, 200);
   },
   feed(g, p, i) {
     const L = g.L, o = p.holds, rush = [...L.seats].filter(s => s.want).sort((a, b) => a.at - b.at);
@@ -329,6 +337,7 @@ Object.assign(bots, {
     if (to === raft) return raft.x > raft.x0 + 3 ? 0 : go(p, raft.x + 60 + i * 40);
     const going = g.crew.filter(q => q !== p && !q.ground && q.goal === to).length;
     if (to.kind === 'plank' && (to.n + going >= to.cap || to.y > to.y0 + 20)) return go(p, Math.min(from.x + from.w - 40 - i * 24, from.x + from.w - 14), 10);
+    if (mid(p) > L.cam + 1560) return go(p, from.x + from.w / 2, 30);   // nobody can jump out of the picture
     p.goal = to; return hop(p, from, to);
   },
 });
@@ -500,8 +509,8 @@ test('friends can not be lifted in mid-air', () => {
   assert.equal(g.grab(a), false); assert.equal(b.by, null);
 });
 
-test('jonah: two in the water together both come back', () => {
-  const g = newGame(3, at('jonah')), L = g.L, [a, b] = g.crew; L.things = [];
+test('jonah: once the sea is calm, two in the water together both come back', () => {
+  const g = newGame(3, at('jonah')), L = g.L, [a, b] = g.crew; L.things = []; L.calmAt = g.t + 3;
   Object.assign(a, { x: 200, y: 900 }); Object.assign(b, { x: 190, y: 900 });
   for (let t = 0; t < 3; t += DT) g.step();
   for (const p of [a, b]) assert.ok(!p.fly && p.x > 380, `${p.x},${p.y}`);
@@ -527,17 +536,19 @@ test('Goliath: the shield is down only after a blow, and only a smooth stone on 
   assert.equal(shoot('pebble', true), true); assert.equal(shoot('pebble', false), false); assert.equal(shoot('stone', true), false); assert.equal(shoot('pebble', true, -760), false);
 });
 
-test('lions: moving while they look sends you flying, standing still does not', () => {
+test('lions: moving while they look starts the mission again, standing still does not', () => {
   const g = newGame(2, at('lions')), [a, b] = g.crew;
   a.x = b.x = 620; for (let i = 0; i < 60; i++) g.step();
-  g.L.mood = 'awake'; g.L.awakeAt = g.t; g.L.nextAt = g.t + 2; const from = b.x;
+  g.L.mood = 'awake'; g.L.awakeAt = g.t; g.L.nextAt = g.t + 2;
+  for (let i = 0; i < 60; i++) g.step(); assert.equal(g.phase, 'play');
   g.input('bot0', RIGHT); for (let i = 0; i < 60; i++) g.step(); g.input('bot0', 0);
-  assert.ok(a.fly || a.x < from - 100); assert.ok(Math.abs(b.x - from) < 60); assert.equal(g.L.blame.who, a.who);
+  assert.equal(g.phase, 'lost'); assert.equal(g.L.blame.who, a.who); assert.equal(g.why, 'Noah moved!');
 });
 
-test('jonah: the fish brings back whoever jumps, but keeps the chosen one who is thrown, and the sea is calm', () => {
-  const g = newGame(3, at('jonah')), L = g.L, [a, b] = g.crew, fall = p => { p.x = 200; p.y = 860; for (let t = 0; t < 2.5; t += DT) g.step(); };
-  L.round = 2; L.things = []; L.lot = b.id; fall(b); assert.equal(L.calmAt, null); assert.equal(L.blame.key, 'alone'); assert.ok(b.x > 380);
+test('jonah: whoever jumps starts the mission again, but the chosen one who is thrown calms the sea', () => {
+  let g = newGame(3, at('jonah')), { L } = g, [a, b] = g.crew; L.round = 2; L.things = []; L.lot = b.id;
+  b.x = 200; b.y = 940; g.step(); assert.equal(L.calmAt, null); assert.equal(g.phase, 'lost'); assert.equal(L.blame.key, 'alone');
+  g = newGame(3, at('jonah')); ({ L } = g); [a, b] = g.crew; L.round = 2; L.things = [];
   L.lot = b.id; b.from = a; b.fly = true; b.x = 200; b.y = 940; g.step(); assert.notEqual(L.calmAt, null); assert.equal(g.phase, 'play');
   for (let t = 0; t < 4; t += DT) g.step(); assert.equal(g.phase, 'won');
 });
@@ -586,6 +597,27 @@ test('feeding: right food counts, wrong food flies back', () => {
   const give = kind => { const o = { kind, x: s.x - 22, y: s.y - 60, w: 44, h: 30, vx: 0, vy: 0, by: null, from: g.crew[0], thrown: true, freeAt: g.t, born: g.t, home: [0, 0] }; L.things.push(o); L.after(DT); return o; };
   s.want = 'fish'; s.at = g.t; const no = give('bread'); assert.equal(L.fed, 0); assert.ok(no.vy < 0 && no.hard);
   give('fish'); assert.equal(L.fed, 1); assert.equal(s.want, null);
+});
+
+test('a fall or a guard starts the mission again for everybody, with the name of who it was', () => {
+  for (const key of ['sea', 'jericho', 'cord', 'jonah', 'lions', 'wall', 'shepherds', 'roof', 'sheep', 'tomb', 'fish', 'malta']) {
+    const g = newGame(3, at(key)), { L } = g, b = g.crew[1]; g.step();
+    b.ground = null; b.y = 1500; g.step();
+    assert.equal(g.phase, 'lost', key); assert.equal(g.why, `${T.en.heroes[b.who][0]} fell!`); assert.equal(g.phoneView('bot0').hint, g.why);
+    for (let t = 0; t < 3; t += DT) g.step();
+    assert.equal(g.phase, 'play'); assert.notEqual(g.L, L); assert.equal(b.stats.splash, 1, 'the prizes count every try');
+  }
+  const g = newGame(2, at('gideon')); g.step(); g.crew[0].x = 678; g.step(); assert.equal(g.phase, 'lost'); assert.equal(g.L.blame.key, 'seen');
+});
+
+test('a phone that has lost its connection does not start the mission again', () => {
+  const g = newGame(3, at('wall')), b = g.crew[1]; g.step(); g.leave('bot1'); b.ground = null; b.y = 1500; g.step();
+  assert.equal(g.phase, 'play'); assert.ok(b.y < 900);
+});
+
+test('every mission that can be lost without a culprit says why', () => {
+  const source = readFileSync(new URL('./public/missions.js', import.meta.url), 'utf8').split(/^function /m);
+  for (const { key } of MISSIONS) if (source.find(s => s.startsWith(`${key}(`)).includes('g.fail()')) for (const lang of ['en', 'hu']) assert.ok(T[lang].m[key].lost, `${lang} ${key}`);
 });
 
 test('prizes: at most three, each for somebody else', () => {

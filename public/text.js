@@ -15,7 +15,7 @@ export const T = {
       resume: 'Continue', restart: 'Restart mission', lobby: 'Back to the start screen', back: 'Back', need: 'At least 2 players are needed. Scan the code with a phone.',
       nobody: 'Nobody is here yet.', remove: 'Remove', away: 'connection lost', language: 'Language', music: 'Music', sounds: 'Sounds', full: 'Full screen', on: 'On', off: 'Off',
       less: 'quieter', louder: 'louder', done: 'finished', next: 'Next: {name}',
-      helps: ['Every phone is a controller. Stay on the same wifi as this computer.', 'The yellow button GRABS whatever is near, also your friends. Press it again to THROW.', 'Throw while running: far. Throw while standing still: high. Being carried? JUMP off.', 'The banner at the top always says what to do next.', 'On a phone you say READY, and ☰ pauses the game. Missions are started here.'],
+      helps: ['Every phone is a controller. Stay on the same wifi as this computer.', 'The yellow button GRABS whatever is near, also your friends. Press it again to THROW.', 'Throw while running: far. Throw while standing still: high. Being carried? JUMP off.', 'The banner at the top says what to do next. If one of you falls or is caught, you all start again.', 'On a phone you say READY, and ☰ pauses the game. Missions are started here.'],
     },
     phone: {
       connecting: 'Connecting...', reconnecting: 'Reconnecting...', wifi: 'Stay on the same wifi as the game', full: 'The game is full', full2: '8 people are playing already', tab: 'Playing in another tab',
@@ -96,7 +96,7 @@ export const T = {
       lions: {
         name: 'The Lions\' Den', from: 'Daniel 6',
         story: 'Daniel prays to God, and for that he is thrown to the lions. God\'s angel shuts their mouths, and in the morning he is lifted out unharmed.',
-        how: ['Walk while the lions sleep. When their eyes open, FREEZE! Whoever moves is blown back', 'Push the heavy stones together. At the end EVERYONE steps onto the platform'],
+        how: ['Walk while the lions sleep. When their eyes open, FREEZE! If one of you moves, you all start again', 'Push the heavy stones together. At the end EVERYONE steps onto the platform'],
         film: ['A new law said: for thirty days nobody may pray to anyone but the king. Daniel still prayed to God, three times a day.', 'They threw him to the lions and laid a stone on the den. The king could not sleep all night.', 'In the morning Daniel called out: my God sent his angel and shut the lions\' mouths!'],
         walk: 'The lions sleep. Tiptoe on!', stir: 'They are waking up... stop!', freeze: 'FREEZE! Do not move!', step: 'Push the stone to the ledge and climb up', stone: 'Push the great stone, all of you!', lift: 'Morning! Everyone onto the platform',
       },
@@ -159,7 +159,7 @@ export const T = {
       gideon: {
         name: 'Torches in the Jars', from: 'Judges 7',
         story: 'With only three hundred men Gideon stands around the camp of Midian at night. Every man has a trumpet, and a torch hidden in a jar.',
-        how: ['GRAB a jar and sneak to a free place around the camp. JUMP over the guards!', 'When there is a jar in every place, all THROW them down at the same moment'],
+        how: ['GRAB a jar and sneak to a free place around the camp. JUMP over the guards! Caught? Start again', 'When there is a jar in every place, all THROW them down at the same moment'],
         film: ['Gideon had thirty-two thousand men. God said: that is too many! In the end three hundred were left.', 'At night they stood around the camp, blew their trumpets, broke the jars and held up their torches.', 'They shouted: the sword of the Lord and of Gideon! And the whole army of Midian ran away.'],
         sneak: 'Sneak to the places around the camp: {n} of {of}', now: 'Three, two, one... THROW, all together!', go: 'The whole camp is running away!', jar: 'You have a jar. Find a free place!',
       },
@@ -187,9 +187,9 @@ export const T = {
       tomb: {
         name: 'The Race to the Tomb', from: 'John 20',
         story: 'Early on Sunday, while it is still dark, Mary Magdalene finds the stone taken away from the tomb. Peter and another disciple run there together.',
-        how: ['The picture runs along, so keep running! JUMP over blocks and gaps', 'Whoever stays behind or falls costs a sun. When they are all gone, you start again'],
+        how: ['The picture runs along, so keep running! JUMP over blocks and gaps', 'If one of you falls or stays behind, you all start again'],
         film: ['Peter and the other disciple ran to the tomb. The other one was faster, but Peter went in first.', 'Only the linen cloths were lying there. Mary Magdalene stood outside and wept.', 'Then Jesus stood there and said: Mary! And she went and told the disciples: I have seen the Lord!'],
-        ready: 'On your marks...', run: 'Run! Nobody stays behind', go: 'The stone is gone. Everyone inside!', lost: 'Too many falls!',
+        ready: 'On your marks...', run: 'Run! Nobody stays behind', go: 'The stone is gone. Everyone inside!',
       },
       fish: {
         name: 'One Hundred and Fifty-Three', from: 'John 21', act: 'PULL',
@@ -220,7 +220,7 @@ export const T = {
       resume: 'Folytatás', restart: 'Küldetés újrakezdése', lobby: 'Vissza a kezdőképernyőre', back: 'Vissza', need: 'Legalább 2 játékos kell. Olvasd be a kódot egy telefonnal.',
       nobody: 'Még nincs itt senki.', remove: 'Eltávolítás', away: 'megszakadt a kapcsolat', language: 'Nyelv', music: 'Zene', sounds: 'Hangok', full: 'Teljes képernyő', on: 'Be', off: 'Ki',
       less: 'halkabb', louder: 'hangosabb', done: 'teljesítve', next: 'Következik: {name}',
-      helps: ['Minden telefon egy irányító. Legyen ugyanazon a wifin, mint ez a gép.', 'A sárga gomb MEGFOGJA, ami közel van, a barátaidat is. Nyomd meg újra, és ELDOBOD.', 'Futás közben messzire dobsz, állva magasra. Visznek? UGRÁSSAL leszállsz.', 'A felső szalag mindig megmutatja, mi a következő teendő.', 'A telefonon jelzed, hogy KÉSZ vagy, a ☰ gomb pedig szünet. A küldetés itt indul.'],
+      helps: ['Minden telefon egy irányító. Legyen ugyanazon a wifin, mint ez a gép.', 'A sárga gomb MEGFOGJA, ami közel van, a barátaidat is. Nyomd meg újra, és ELDOBOD.', 'Futás közben messzire dobsz, állva magasra. Visznek? UGRÁSSAL leszállsz.', 'A felső szalag mutatja a teendőt. Ha egyikőtök leesik vagy elkapják, mind újra kezditek.', 'A telefonon jelzed, hogy KÉSZ vagy, a ☰ gomb pedig szünet. A küldetés itt indul.'],
     },
     phone: {
       connecting: 'Csatlakozás...', reconnecting: 'Újracsatlakozás...', wifi: 'Maradj a játékkal azonos wifin', full: 'A játék megtelt', full2: 'Már 8-an játszanak', tab: 'Egy másik lapon játszol',
@@ -301,7 +301,7 @@ export const T = {
       lions: {
         name: 'Az oroszlánok verme', from: 'Dániel 6',
         story: 'Dániel imádkozik Istenhez, ezért az oroszlánok közé dobják. Isten angyala bezárja a szájukat, és reggel sértetlenül húzzák ki.',
-        how: ['Menjetek, amíg az oroszlánok alszanak. Ha kinyílik a szemük, NE MOZDULJ! Aki mozog, visszarepül', 'A nehéz köveket együtt toljátok. A végén MINDENKI álljon az emelőre'],
+        how: ['Menjetek, amíg az oroszlánok alszanak. Ha kinyílik a szemük, NE MOZDULJ! Ha egy is mozog, mind újra kezditek', 'A nehéz köveket együtt toljátok. A végén MINDENKI álljon az emelőre'],
         film: ['Új törvény jött: harminc napig csak a királyhoz szabad könyörögni. Dániel ezután is naponta háromszor imádkozott Istenhez.', 'Az oroszlánok közé dobták, és követ tettek a verem szájára. A király egész éjjel nem aludt.', 'Reggel Dániel felkiáltott: Istenem elküldte angyalát, és bezárta az oroszlánok száját!'],
         walk: 'Alszanak az oroszlánok. Lábujjhegyen tovább!', stir: 'Mindjárt felébrednek... állj meg!', freeze: 'NE MOZDULJ!', step: 'Toljátok a követ a peremhez, és másszatok fel', stone: 'Toljátok a nagy követ, mindenki!', lift: 'Reggel van! Mindenki az emelőre',
       },
@@ -364,7 +364,7 @@ export const T = {
       gideon: {
         name: 'Fáklyák a korsókban', from: 'Bírák 7',
         story: 'Gedeon mindössze háromszáz emberrel veszi körül éjjel Midján táborát. Mindenkinél kürt van, és korsóba rejtett fáklya.',
-        how: ['FOGJ MEG egy korsót, és lopózz egy szabad helyre a tábor körül. Az őröket UGORD át!', 'Ha minden helyen van korsó, egyszerre DOBJÁTOK le mind'],
+        how: ['FOGJ MEG egy korsót, és lopózz egy szabad helyre a tábor körül. Az őröket UGORD át! Ha elkapnak, elölről', 'Ha minden helyen van korsó, egyszerre DOBJÁTOK le mind'],
         film: ['Gedeonnak harminckétezer embere volt. Isten azt mondta: ez túl sok! Végül háromszázan maradtak.', 'Éjjel körülállták a tábort, megfújták a kürtöket, összetörték a korsókat, és felemelték a fáklyákat.', 'Azt kiáltották: kard az Úrért és Gedeonért! És Midján egész serege elfutott.'],
         sneak: 'Lopózzatok a helyekre a tábor körül: {n} / {of}', now: 'Három, kettő, egy... DOBJÁTOK le, egyszerre!', go: 'Az egész tábor menekül!', jar: 'Nálad van egy korsó. Keress egy szabad helyet!',
       },
@@ -392,9 +392,9 @@ export const T = {
       tomb: {
         name: 'Futás a sírhoz', from: 'János 20',
         story: 'Vasárnap korán, még sötétben a magdalai Mária látja, hogy a kő el van véve a sírról. Péter és egy másik tanítvány együtt fut oda.',
-        how: ['A kép is fut veletek, ne álljatok meg! UGORJÁTOK át a köveket és a gödröket', 'Aki lemarad vagy leesik, az egy napba kerül. Ha elfogynak, újra kell kezdeni'],
+        how: ['A kép is fut veletek, ne álljatok meg! UGORJÁTOK át a köveket és a gödröket', 'Fussatok együtt! Ha egy is leesik vagy lemarad, mind újra kezditek'],
         film: ['Péter és a másik tanítvány a sírhoz futott. A másik gyorsabb volt, de Péter ment be először.', 'Csak a lepedők voltak ott. A magdalai Mária kint állt, és sírt.', 'Ekkor Jézus ott állt, és azt mondta: Mária! Ő pedig elment, és hírül adta a tanítványoknak: láttam az Urat!'],
-        ready: 'Elkészülni...', run: 'Fussatok! Senki se maradjon le', go: 'A kő el van véve. Mindenki be!', lost: 'Túl sokszor estetek le!',
+        ready: 'Elkészülni...', run: 'Fussatok! Senki se maradjon le', go: 'A kő el van véve. Mindenki be!',
       },
       fish: {
         name: 'Százötvenhárom', from: 'János 21', act: 'HÚZD',

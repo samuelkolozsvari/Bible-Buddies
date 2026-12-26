@@ -264,7 +264,7 @@ function gideon(g) {
       if (L.wonAt !== null) { if (g.t - L.wonAt > 3.4) home(g); return; }
       for (const m of L.watch) {
         m.x += m.d * 135 * dt; if (m.x < 470) m.d = 1; if (m.x > 1450) m.d = -1;
-        for (const p of g.crew) if (!p.by && feet(p) > 850 && Math.abs(cx(p) - m.x) < 52 && g.t > p.stun && !p.fly) { const o = p.holds; g.blame(p, 'seen'); g.emit('warn', m.x, 800); g.knock(p, -620, -640, .5); if (o?.kind === 'torch') back(o); }
+        for (const p of g.crew) if (!p.by && feet(p) > 850 && Math.abs(cx(p) - m.x) < 52 && g.t > p.stun && !p.fly) { g.emit('warn', m.x, 800); g.die(p, 'seen'); }
       }
       for (const o of L.things) if (o.thrown && !o.broken) {
         if (!L.ready) { g.blame(o.from, 'early'); g.emit('smash', cx(o), o.y); back(o); continue; }
@@ -341,7 +341,7 @@ function cord(g) {
   const L = {
     width: T + 2290, plates: [plate(D - 52, 900, 1, { w: 84 }), plate(D + 92, 900, 1, { w: 84 })],
     solids: [...floors, ferry(1990, F - team - 10, 900, team, 7), door(D, 900, 420, () => L.plates.some(q => q.on)), lift(U, 900, 560, team)],
-    ROPE: 170, open: true, check: floors[0], hanging: new Set(), floors,
+    ROPE: 170, open: true, hanging: new Set(), floors,
     spawn: spread(60, 34, 900), goal: { kind: 'tent', x: T + 2010, y: 900 },
     task() { const x = Math.max(...g.crew.map(cx)); return [x > U - 100 && x < T ? 'lift' : x > D - 260 && x < D + 60 ? 'gate' : 'go']; }, secret: p => (L.hanging.has(p.id) ? ['hang'] : null),
     links: () => g.crew.slice(1).map((p, i) => [g.crew[i], p]).filter(([a, b]) => !a.home && !b.home),
@@ -365,11 +365,7 @@ function cord(g) {
         }
       }
       for (const p of g.crew) if (L.hanging.has(p.id) && p.buffer > 0) { p.vy = -930; p.buffer = 0; p.climb = true; g.emit('jump', cx(p), p.y, p.who); }
-      const s = floors.find(s => g.crew.every(p => p.home || (p.x + PW > s.x && p.x < s.x + s.w && feet(p) <= s.y + 1 && feet(p) > s.y - 90)) && g.crew.some(p => p.ground === s));
-      if (s) L.check = s;
     },
-    // One falls, all fall: back to the last place where everyone stood together.
-    fell(p) { g.blame(p, 'fell'); g.crew.filter(p => !p.home).forEach((p, i) => g.reset(p, { x: clamp(L.check.x + L.check.w / 2 - 80 + i * 20, L.check.x, L.check.x + L.check.w - PW), y: L.check.y - PH })); g.follow(0, true); return true; },
   };
   return L;
 }
@@ -459,12 +455,13 @@ function jonah(g) {
       L.sink = clamp(L.sink + dt * (L.calmAt ? -.3 : L.lot ? .02 : L.things.length ? .006 + .0035 * L.things.length : -.02), 0, 1);
       if (L.sink >= 1) g.fail();
     },
-    // The great fish brings back everybody it was not sent for.
+    // Only the one who was thrown belongs in the sea. Once it is calm, the great fish brings back everybody else.
     fell(p) {
-      const sent = p.id === L.lot && p.from; L.gulp = { x: cx(p), at: g.t }; g.stat(p, 'splash');
+      const sent = p.id === L.lot && p.from; L.gulp = { x: cx(p), at: g.t };
+      if (!sent && !L.calmAt && g.die(p, p.id === L.lot ? 'alone' : 'fell')) return true;
       const side = cx(p) < W / 2 ? 1 : -1; g.reset(p, { x: side > 0 ? clamp(p.x, 150, X0 - PW - 20) : clamp(p.x, X1 + 20, W - 194), y: L.water - 20 });
       p.fly = true; p.vy = -1180; p.vx = side * 520; p.from = null;
-      if (!sent) { if (p.id === L.lot) g.blame(p, 'alone'); return true; }
+      if (!sent) return true;
       L.lot = null; L.calmAt = g.t; L.round++; g.crew.filter(q => q.holds).forEach(q => g.release(q.holds)); g.reset(p, { x: 0, y: H + 400 }); p.home = true; g.emit('lift');   // the fish has him, and the sea is calm at once
       return true;
     },
@@ -497,7 +494,7 @@ function lions(g) {
       }
       // Being carried or shoved is not your own fault; being thrown is your friend's.
       if (L.mood === 'awake' && g.t - L.awakeAt > .3) for (const p of g.crew) if (!p.home && !p.by && !p.fly && g.t > p.stun && (!p.ground || Math.abs(p.vx) > 30)) {
-        g.emit('roar', cx(p), cy(p), p.who); g.blame(p, 'moved'); g.knock(p, -620, -820, .3);
+        g.emit('roar', cx(p), cy(p), p.who); g.die(p, 'moved');
       }
     },
   };
@@ -699,17 +696,12 @@ function tomb(g) {
   run(1500, [1080, 60]); gap(140); run(640, [330, 66]); gap(160); run(420); run(480, [120, 78], [330, 78]); gap(120); step(70, 210); gap(120); step(130, 210); gap(120); step(40, 210); gap(110);
   run(620, [340, 88]); gap(180); run(260); gap(170); run(280); gap(180); run(560, [180, 70], [400, 90]); gap(110); step(80, 170); gap(130); step(140, 170); gap(140); run(500, [260, 90]); gap(190); run(1700);
   const END = x, L = {
-    width: END, Y, solids: [...land, ...hedge], scroll: 0, startAt: g.t + 2.6, falls: 0, LIVES: g.crew.length * 2 + 4, goal: { kind: 'tomb', x: END - 560, y: Y }, open: true, spawn: i => ({ x: L.scroll + 180 + i * 60, y: Y - PH - (L.scroll ? 420 : 0) }),
+    width: END, Y, solids: [...land, ...hedge], scroll: 0, startAt: g.t + 2.6, goal: { kind: 'tomb', x: END - 560, y: Y }, open: true, spawn: spread(180, 60, Y),
     get far() { return clamp(L.scroll / (END - W), 0, 1); },
     task: () => [g.t < L.startAt ? 'ready' : L.far < 1 ? 'run' : 'go'],
     after(dt) {
       if (g.t > L.startAt) L.scroll = Math.min(END - W, L.scroll + (215 + 55 * L.far) * dt);
-      if (L.far > 0 && L.far < 1) for (const p of g.crew) if (!p.by && !p.home && p.x < L.scroll + 2) L.fell(p, true);
-    },
-    fell(p, slow) {
-      g.blame(p, slow ? 'slow' : 'fell'); L.falls++; g.stat(p, 'splash'); if (L.falls >= L.LIVES) { g.fail(); return true; }
-      // back from above, over the next piece of firm ground
-      const s = L.solids.find(s => s.kind === 'earth' && s.x + s.w > L.scroll + 620 && s.w > 200) ?? land.at(-1); g.reset(p, { x: Math.max(s.x + 30, L.scroll + 420), y: -120 }); return true;
+      if (L.far > 0 && L.far < 1) for (const p of g.crew) if (!p.by && !p.home && p.x < L.scroll + 2 && !g.die(p, 'slow')) g.reset(p, g.beside(p));
     },
   };
   return L;
@@ -720,7 +712,7 @@ function fish(g) {
   const Y = 790, SHORE = 1240, IN = 2.5, OUT = 1.6, ALL = 153, w = 560, boat = solid('boat', 200, Y, w, 60), net = thing('net', 480, Y, 64, 44, { light: true });
   const L = {
     solids: [boat, earth(SHORE, 860, W - SHORE)], boat, net, things: [net], water: 900, stage: 'night', tries: 0, castAt: null, side: 0, count: 0, ALL, waveAt: 0, slipAt: -9, landedAt: null, wide: true, SHORE,
-    spawn: spread(270, 52, Y),
+    spawn: i => ({ x: boat.x + 70 + i * 52, y: Y - PH }),
     get yell() { return L.stage === 'haul'; }, get mute() { return L.yell; },
     get calm() { return (g.t - L.waveAt) % (IN + OUT) < IN; }, get beat() { return (g.t - L.waveAt) % (IN + OUT); }, IN, OUT,
     ashore: p => !!p.ground && !p.by && cx(p) > SHORE + 20,
@@ -746,7 +738,6 @@ function fish(g) {
         if (L.count >= ALL) { L.landedAt = g.t; g.emit('lift', SHORE + 60, 760); }
       }
     },
-    fell(p) { const ashore = L.stage === 'haul'; g.reset(p, { x: ashore ? SHORE + 120 : cx(boat) - 22, y: 480 }); g.stat(p, 'splash'); return true; },
   };
   return L;
 }
@@ -764,11 +755,6 @@ function malta(g) {
     after(dt) {
       L.solids.forEach(s => { if (s.kind === 'deck' && s.on && g.t > s.at) { s.on = false; s.fell = g.t; g.emit('smash', cx(s), 780); g.emit('thud', cx(s), 800); } });
       if (g.crew.every(p => L.safe(p) && p.ground)) { L.ashore = (L.ashore ?? 0) + dt; if (L.ashore > 1.4) home(g); } else L.ashore = 0;
-    },
-    // the sea washes everybody onto the nearest piece of wood that has room
-    fell(p) {
-      const s = L.solids.filter(s => s.on && s.kind !== 'earth' ? s.kind !== 'deck' && (s.kind === 'wagon' || s.n < s.cap) : s.on).sort((a, b) => Math.abs(cx(a) - cx(p)) - Math.abs(cx(b) - cx(p)))[0];
-      g.stat(p, 'splash'); g.reset(p, { x: clamp(p.x, s.x + 10, s.x + s.w - PW - 10), y: s.y - 330 }); return true;
     },
   };
   L.solids.push(L.raft); return L;

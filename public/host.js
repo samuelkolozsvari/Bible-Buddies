@@ -86,7 +86,9 @@ function score() {
   if (phase === 'won' || (phase === 'end' && age < 9)) music(null);
   else music(phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key, phase === 'film');
   if (phase === 'won') tell(`${game.lang}-${L.key}`, -1); else tell(phase === 'film' && !menu.open ? `${game.lang}-${L.key}` : null, age);
-  const want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' ? .5 : 1;
+  let want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' ? .5 : 1;
+  // A film's music belongs to its narrator: it keeps up with the sounds, even if the music of the game is turned down.
+  if (phase === 'film' && saved.music) want *= .75 * (Math.max(saved.music, saved.sounds) / saved.music) ** 1.5;
   if (want !== quiet) duck(quiet = want);
 }
 
@@ -221,7 +223,7 @@ const SIGNS = {
   gideon(L, t) { const k = L.wonAt === null ? 0 : ease((t - L.wonAt) / .8); art.night(c, [[L.X, 850, 190], ...game.crew.map(p => [p.x + 22, p.y + 40, 96]), ...L.watch.map(m => [m.x, 840, 110]), ...L.posts.map(q => [q.x, q.y - 70, 118])], .62 - .4 * k); },
   naaman(L) { art.dots(c, 7, L.dips, W / 2, 138); },
   palm(L) { if (!L.walking && L.arrivedAt === null) art.clock(c, W / 2, 196, L.WAIT - L.bare, L.WAIT); },
-  tomb(L) { if (L.far < 1) { art.night(c, [[1560, 820 - L.far * 560, 110]], Math.max(0, .5 - .8 * L.far)); art.dots(c, L.LIVES, L.LIVES - L.falls, W / 2, 138); } },
+  tomb(L) { if (L.far < 1) art.night(c, [[1560, 820 - L.far * 560, 110]], Math.max(0, .5 - .8 * L.far)); },
   fish(L, t) { const k = L.stage === 'night' ? 1 : 1 - ease((t - L.dawnAt) / 1.5); if (k > 0) art.night(c, game.crew.map(p => [p.x + 22, p.y + 40, 120]), .6 * k); },
   malta(L, t) { art.rain(c, t, .7); },
   shepherds(L, t) {
@@ -283,7 +285,7 @@ function render(dt) {
     art.logo(c, game.say('won').toUpperCase(), W / 2, 210, 200); big(game.say(record ? 'best' : 'time', { n }), 370, 64, record ? art.RED : art.INK);
     art.prizes(c, game.prizes.map(p => ({ who: p.who, title: game.say(`prize.${p.k}.0`), detail: game.say(`prize.${p.k}.1`, { n: p.n }) })), age, t);
   }
-  if (phase === 'lost') { big(game.say(`m.${L.key}.lost`), 420, 130, art.RED, art.INK); big(game.say('phone.again'), 550, 70); }
+  if (phase === 'lost') { big(game.why, 420, 130, art.RED, art.INK); big(game.say('phone.again'), 550, 70); }
   if (phase === 'end') { art.card(c, W / 2 - 640, 220, 1280, 290); big(game.say('end'), 325, 120, art.RED); big(game.say('end2'), 435, 60); }
   // iris in and out between levels
   const shut = phase === 'won' ? Math.max(0, age - WON_TIME + .6) / .6 : phase === 'play' ? Math.max(0, 1 - age / .5) : 0;

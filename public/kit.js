@@ -66,7 +66,7 @@ export function run(g, dt) {
       const y = clamp(s.y + (s.going ? -190 : 260) * dt, s.hi, s.lo); s.dy = y - s.y; s.y = y;
     }
   }
-  for (const p of here) if (p.ground?.kind === 'pit') { g.emit('splash', cx(p), H - 40, p.who); if (!L.fell?.(p)) g.reset(p, g.beside(p)); }
+  for (const p of here) if (p.ground?.kind === 'pit') g.fall(p);
   for (const q of L.plates ?? []) {
     const on = here.filter(p => !p.by && p.ground && Math.abs(feet(p) - q.y) < 5 && Math.abs(cx(p) - q.x) < q.w / 2 + 8).length + L.solids.filter(s => s.kind === 'stone' && Math.abs(s.y + s.h - q.y) < 5 && Math.abs(cx(s) - q.x) < s.w / 2).length * 9;
     q.n = on; q.want = need(q); const now = on >= q.want || (q.latch && q.on);

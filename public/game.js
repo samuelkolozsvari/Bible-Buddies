@@ -143,8 +143,8 @@ export class Game {
     if (o.id) this.stack(o);
   }
 
-  load({ key, make }, phase, index) {
-    this.players.forEach(p => { p.crew = true; p.pressed = p.bits = 0; p.holds = p.by = null; p.stats = {}; });
+  load({ key, make }, phase, index, again = false) {
+    this.players.forEach(p => { p.crew = true; p.pressed = p.bits = 0; p.holds = p.by = null; if (!again) p.stats = {}; });   // the prizes count every try
     Object.assign(this, { phase, index, since: this.t });
     this.L = make(this); this.L.key = key; this.L.cam = 0;
     this.crew.forEach((p, i) => this.reset(p, this.L.spawn(i)));
@@ -171,13 +171,27 @@ export class Game {
 
   begin() { if (this.phase === 'story') this.load(MISSIONS[this.index], 'play', this.index); }
 
-  retry() { if (this.index >= 0 && this.phase !== 'story') this.load(MISSIONS[this.index], 'play', this.index); }
+  retry() { if (this.index >= 0 && this.phase !== 'story') this.load(MISSIONS[this.index], 'play', this.index, true); }
 
   // After the film: the next mission, or the end of the journey.
   next() { if (this.phase === 'film') MISSIONS[this.index + 1] && this.here.length >= MIN ? this.start(this.index + 1) : this.finish(); }
 
   // The whole team has to try again.
   fail() { if (this.phase === 'play') { this.phase = 'lost'; this.since = this.t; this.emit('lost'); } }
+
+  // Whoever falls or is caught ends the try for everybody. A phone that has lost its connection does not.
+  die(p, key) {
+    if (this.phase !== 'play' || p.gone !== null) return false;
+    this.blame(p, key); this.fail(); return true;
+  }
+
+  fall(p) {
+    this.emit('splash', cx(p), Math.min(this.L.water ?? H, H - 40), p.who); this.stat(p, 'splash');
+    if (!this.L.fell?.(p) && !this.die(p, 'fell') && this.phase !== 'lost') this.reset(p, this.L.width ? this.beside(p) : this.L.spawn(p.slot));
+  }
+
+  // Why the mission starts again: somebody's name, or what went wrong.
+  get why() { const b = this.L.blame; return b?.at === this.since ? this.say(`blame.${b.key}`, { who: this.say(`heroes.${b.who}.0`) }) : this.say(`m.${this.L.key}.lost`); }
 
   remove(p) {
     if (p.by) this.release(p);
@@ -341,11 +355,7 @@ export class Game {
       const roof = walls.find(inside);
       if (roof) { p.y = roof.y + roof.h; p.vy = 0; }
     }
-    if (p.y > (this.L.water ?? H + 60)) {
-      this.emit('splash', cx(p), Math.min(this.L.water ?? H, H - 40), p.who);
-      if (this.L.fell?.(p)) return;
-      return this.reset(p, this.L.width ? this.beside(p) : this.L.spawn(p.slot));
-    }
+    if (p.y > (this.L.water ?? H + 60)) return this.fall(p);
     if (this.L.width && p.ground?.w > 150 && !p.ground.dx && !LOOSE.includes(p.ground.kind)) p.last = { x: clamp(p.x, p.ground.x + 50, p.ground.x + p.ground.w - 94), y: p.ground.y - PH };
     p.dx = p.x - ox; p.dy = p.y - oy;
   }
@@ -367,7 +377,7 @@ export class Game {
     if (this.phase === 'film') return { ...me, title, hint: ph(p.ready ? 'others' : 'watch') };
     if (!p.crew) return { ...me, title: ph('hold'), hint: ph('later') };
     if (this.phase === 'won') return { ...me, title: this.say('won'), hint: '' };
-    if (this.phase === 'lost') return { ...me, title: ph('again'), hint: this.say(`${m}.lost`) };
+    if (this.phase === 'lost') return { ...me, title: ph('again'), hint: this.why };
     if (this.phase === 'end') return { ...me, title: this.say('end'), hint: ph('fire') };
     const secret = this.L.secret?.(p);
     return { ...me, title, hint: this.task, act: this.act(p), secret: p.by ? ph('carried', { who: this.say(`heroes.${p.by.who}.0`) }) : secret ? this.say(`${m}.${secret[0]}`, secret[1]) : '' };
