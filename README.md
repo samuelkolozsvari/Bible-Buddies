@@ -150,5 +150,7 @@ tune. All sounds are made by the game, the choir too; only the
 narrator is recorded. It is a computer voice: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) in English, and [Piper](https://huggingface.co/rhasspy/piper-voices) Imre (CC0) in Hungarian. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
 play after a mission and when a story page opens.
 
+Music in the trailer: "The Buddy Complex" by Gordon Goodwin's Big Phat Band, used with permission. It is not part of the game.
+
 Everything is drawn in code, as ink on white paper. The art style is inspired by [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase) (MIT). The drawing
 code and characters are Bible Buddies' own.
