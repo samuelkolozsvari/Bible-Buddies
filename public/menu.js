@@ -16,18 +16,21 @@ export const nextMission = () => Math.max(0, MISSIONS.findIndex(m => !saved.done
 
 export function createMenu(game, { onChange, onSound, remove }) {
   const menu = { open: false, page: 'main', note: '' };
+  let chosen = null;   // the mission picked in the lobby; until then it is the first unfinished one
+  const mission = () => chosen ?? nextMission(), why = () => (game.allReady ? '' : m(game.here.length < MIN ? 'need' : 'notready'));
   const m = (k, vars) => game.say(`menu.${k}`, vars), inLobby = () => game.phase === 'lobby';
   const inApp = navigator.userAgent.includes('Electron');
 
   const button = (label, act, cls = '') => { const b = el('button', cls); if (label) b.append(el('span', '', label)); b.dataset.key = label; b.addEventListener('click', () => { onSound('click'); act(); }); return b; };
   const go = page => () => { menu.page = page; menu.note = ''; draw(true); };
-  const play = i => () => { if (game.start(i)) menu.close(); else { menu.note = m('need'); draw(); } };
+  const play = i => () => { if (game.start(i)) { chosen = null; menu.close(); } else { menu.note = why(); draw(); } };
+  const pick = i => () => { if (!inLobby()) return play(i)(); chosen = i; go('main')(); };
 
   const PAGES = {
     main(box) {
       const list = el('div', 'list'); box.append(list);
       if (inLobby()) {
-        const b = button(m('play'), play(nextMission()), 'big'); b.append(el('small', '', m('next', { name: game.say(`m.${MISSIONS[nextMission()].key}.name`) }))); list.append(b);
+        const i = mission(), b = button(m('play'), play(i), game.allReady ? 'big' : 'big wait'); b.append(el('small', '', m('next', { n: i + 1, name: game.say(`m.${MISSIONS[i].key}.name`) }))); list.append(b);
       } else list.append(button(m('resume'), menu.toggle, 'big'));
       if (!inLobby() && game.phase !== 'story') list.append(button(m('restart'), () => { game.retry(); menu.close(); }));
       list.append(button(m('missions'), go('missions')), button(m('players'), go('players')), button(m('settings'), go('settings')), button(m('help'), go('help')));
@@ -45,7 +48,7 @@ export function createMenu(game, { onChange, onSound, remove }) {
     missions(box) {
       const grid = el('div', 'grid'); box.append(grid);
       MISSIONS.forEach(({ key }, i) => {
-        const done = saved.done.includes(key), b = button('', play(i), i === nextMission() ? 'card next' : 'card');
+        const done = saved.done.includes(key), b = button('', pick(i), i === (inLobby() ? mission() : game.index) ? 'card next' : 'card');
         b.dataset.key = key; b.append(el('b', '', `${i + 1}`), el('span', '', game.say(`m.${key}.name`)), el('small', '', game.say(`m.${key}.from`)));
         if (done) { const s = el('i', '', '✓'); s.setAttribute('aria-label', m('done')); b.append(s); }
         grid.append(b);
@@ -79,11 +82,13 @@ export function createMenu(game, { onChange, onSound, remove }) {
   function draw(fresh = false) {
     const had = fresh ? null : ui.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     const shown = menu.open || inLobby(), home = menu.page === 'main';
-    ui.className = !shown ? 'hidden' : home && inLobby() ? 'lobby' : 'cover';
+    const film = !shown && game.phase === 'film';
+    ui.className = film ? 'film' : !shown ? 'hidden' : home && inLobby() ? 'lobby' : 'cover';
     ui.classList.toggle('steer', menu.open);
     ui.replaceChildren();
+    if (film) { ui.append(button(m('skip'), () => game.next(), 'skip')); dress(); }   // for whoever sits at the computer: alone it is enough
     if (!shown) return;
-    if (game.players.length >= MIN) menu.note = '';
+    if (menu.note) menu.note = why();
     const box = el('div', 'panel');
     if (!home || !inLobby()) box.append(el('h1', '', m(home ? 'paused' : menu.page)));
     PAGES[menu.page](box);
@@ -99,7 +104,7 @@ export function createMenu(game, { onChange, onSound, remove }) {
     const k = 1920 / ui.getBoundingClientRect().width; if (!isFinite(k)) return;
     for (const e of ui.querySelectorAll('button, .cover .panel, .note')) {
       const w = e.offsetWidth * k, h = e.offsetHeight * k, tail = e.classList.contains('says') ? (e.classList.contains('big') ? 34 : 24) : 0;
-      const pic = edge(w, h, e.matches('.big, .on, .next, .note') ? YELLOW : PAPER, tail); pic.className = 'edge'; pic.setAttribute('aria-hidden', 'true');
+      const pic = edge(w, h, e.matches('.big:not(.wait), .on, .next, .note') ? YELLOW : PAPER, tail); pic.className = 'edge'; pic.setAttribute('aria-hidden', 'true');
       Object.assign(pic.style, { left: `${-8 / 19.2}cqw`, top: `${-8 / 19.2}cqw`, width: `${pic.width / 19.2}cqw`, height: `${pic.height / 19.2}cqw` }); e.prepend(pic);
       // words never touch the edge
       if (tail) { const s = e.querySelector('span'), room = e.clientWidth * .82; if (s.offsetWidth > room) s.style.fontSize = `${room / s.offsetWidth}em`; }
@@ -110,6 +115,7 @@ export function createMenu(game, { onChange, onSound, remove }) {
   Object.assign(menu, {
     draw, move,
     close() { menu.open = false; menu.page = 'main'; menu.note = ''; document.activeElement?.blur(); draw(); onChange(); },
+    choose(i) { chosen = i; go('main')(); }, start() { play(mission())(); },
     toggle() { if (menu.open) return menu.close(); menu.open = true; menu.page = 'main'; draw(true); onChange(); },
     back() { if (menu.page !== 'main') go('main')(); else if (menu.open) menu.close(); },
     fullscreen() { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { /* refused by the system */ }); },

@@ -43,7 +43,7 @@ export function startServer(port = 4747, tries = 20) {
     const path = new URL(req.url, 'http://x').pathname;
     const send = (code, type, body) => res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'content-security-policy': CSP }).end(body);
     if (path === '/info') return send(200, 'application/json', JSON.stringify(info(server.address().port)));
-    const file = PAGES[path] ?? (FILES.includes(path.slice(1)) || /^\/voice\/(en|hu)-[a-z]+\.mp3$/.test(path) ? path.slice(1) : null);
+    const file = PAGES[path] ?? (FILES.includes(path.slice(1)) || /^\/(voice|music|sfx)\/[a-z]+\d?\.mp3$/.test(path) ? path.slice(1) : null);
     if (!file) return send(404, 'text/plain', 'Not found');
     try {
       const body = await readFile(fileURLToPath(new URL(`public/${file}`, import.meta.url)));

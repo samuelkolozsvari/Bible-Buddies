@@ -1,6 +1,7 @@
-// All sound is made here, live. Recorded choirs play instead of ours if their files are there. Two buses, music and sounds, each with its own volume.
-import { TUNES, read, hz, SCALE } from './tunes.js';
+// Things you could touch (water, stone, wood, lions) are recordings from sfx/; singing, bells and jumps are made here, live. Recorded choirs play instead of ours if their files are there. The music and the narrator are files. Two buses, music and sounds, each with its own volume.
+import { hz, SCALE } from './tunes.js';
 
+const SFX = 'splash1 splash2 splash3 water smash1 smash2 thud stones1 stones2 pebble fire page crack wood cloth ring swing roar growl step click'.split(' ');
 const level = { music: .6, sounds: .8 };
 let ac, bus = {}, hall, noise;
 export function unlock() {
@@ -15,7 +16,7 @@ export function unlock() {
     const room = ac.createBuffer(2, ac.sampleRate * 2.2, ac.sampleRate);
     for (const ch of [0, 1]) { const d = room.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
     hall = ac.createConvolver(); hall.buffer = room; const wet = ac.createGain(); wet.gain.value = .5; hall.connect(wet).connect(bus.sounds);
-    for (const k of ['hallelujah', 'heaven']) fetch(`${k}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { clips[k] = b; }, () => { /* the game plays on without it */ });
+    for (const k of ['hallelujah', 'heaven', ...SFX.map(k => `sfx/${k}`)]) fetch(`${k}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { clips[k] = b; }, () => { /* the game plays on without it */ });
   }
   if (ac.state === 'suspended') ac.resume();
   return ac;
@@ -55,6 +56,11 @@ const HALLELUJAH = [[62, 66, 69], [62, 67, 71], [64, 69, 73], [62, 66, 69, 74]];
 const hallelujah = (up, at) => HALLELUJAH.forEach((n, i) => sing(n.map(m => m + up), 'aeua'[i], at + i * .5, i < 3 ? .42 : 1.9, .24, .06));
 // The recorded choirs: hallelujah.mp3 and heaven.mp3, both optional.
 const clips = {};
+function hit(name, vol, { rate = 1, at = 0 } = {}) {   // never twice exactly the same
+  const buffer = clips[`sfx/${name}`]; if (!buffer) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buffer; s.playbackRate.value = rate * (.94 + Math.random() * .12); g.gain.value = vol; s.connect(g).connect(bus.sounds); s.start(ac.currentTime + at);
+}
+const any = (name, n) => name + (1 + Math.floor(Math.random() * n));
 function clip(name, vol, len) {
   const buffer = clips[name]; if (!buffer) return;
   const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, end = Math.min(len ?? buffer.duration, buffer.duration);
@@ -75,88 +81,59 @@ export function tell(id, age) {
 
 const run = (notes, gap, o) => notes.forEach((n, i) => tone(SCALE[n], { ...o, at: (o.at ?? 0) + i * gap }));
 const SOUNDS = {
-  click: () => tone(660, { to: 880, len: .07, vol: .1, type: 'triangle' }),
+  click: () => hit('click', .4),
   jump: s => tone(SCALE[s] * .75, { to: SCALE[s] * 1.5, len: .13, vol: .07, type: 'square', bright: 1800 }),
-  land: () => { tone(130, { to: 60, len: .08, vol: .1 }); hiss(.05, .04, { from: 700 }); },
+  land: () => hit('step', .22),
   sing: s => sing([Math.round(69 + 12 * Math.log2(SCALE[s] / 440))], 'a', 0, .42, .3, .03),
   bloom: s => run([s % 4, s % 4 + 2, s % 4 + 4], .07, { len: .3, type: 'triangle' }),
   bell: s => { tone(SCALE[s] * 2, { len: 1.3, vol: .18 }); tone(SCALE[s] * 5.4, { len: .5, vol: .04 }); sing([62, 69, 74], 'a', .05, .8, .08, .2); },
   swap: () => { hiss(.4, .1, { from: 500, to: 3500, q: 2 }); run([5, 3, 1, 4, 7], .06, { len: .15, type: 'triangle' }); },
   home: s => { tone(SCALE[s], { to: SCALE[s] * 2, len: .25, vol: .14, type: 'triangle' }); tone(SCALE[s] * 3, { len: .4, vol: .04, at: .15 }); },
   lift: () => sing([62, 66, 69, 74], 'a', 0, .5, .12, .06),
-  part: () => { hiss(1, .16, { from: 250, to: 1400, q: .7 }); tone(70, { to: 180, len: .8, vol: .16 }); },
-  fall: () => { for (let i = 0; i < 9; i++) { tone(110 - i * 5, { to: 32, len: .5, vol: .22, type: 'triangle', at: i * .11 }); hiss(.3, .16, { from: 400, to: 120, at: i * .11 }); } },
-  smash: () => { hiss(.18, .2, { from: 3200, to: 900, q: .8 }); tone(420, { to: 160, len: .1, vol: .08, type: 'triangle' }); },
+  part: () => { hit('water', .36); tone(70, { to: 180, len: .8, vol: .1 }); },
+  fall: () => { for (let i = 0; i < 6; i++) hit(any('stones', 2), .5 - i * .05, { rate: .62 + Math.random() * .2, at: i * .16 }); for (let i = 0; i < 4; i++) tone(90 - i * 8, { to: 32, len: .5, vol: .2, type: 'triangle', at: i * .2 }); },
+  crack: () => hit('crack', .28),
+  fire: () => hit('fire', .8),
+  smash: () => hit(any('smash', 2), .45),
   ouch: s => tone(SCALE[s] * 1.5, { to: SCALE[s] * .6, len: .3, vol: .1, type: 'square', bright: 1400, vibrato: 30 }),
-  grab: s => { tone(SCALE[s] * .8, { to: SCALE[s] * 1.3, len: .09, vol: .12, type: 'triangle' }); hiss(.06, .1, { from: 900 }); },
+  grab: () => hit('cloth', .22),
   catch: s => run([s % 4, s % 4 + 2, s % 4 + 4], .05, { len: .2, type: 'triangle' }),
-  sling: () => hiss(.22, .8, { from: 700, to: 3800, q: 3 }),
-  clank: () => { tone(1250, { len: .16, vol: .06, type: 'square', bright: 3000 }); tone(1870, { len: .12, vol: .04, type: 'square', bright: 4000 }); },
+  sling: () => hit('swing', .38),
+  clank: () => hit('ring', .26),
   bonk: () => { tone(300, { to: 90, len: .25, vol: .3, type: 'triangle' }); run([5, 7, 9], .06, { len: .25, at: .1, type: 'triangle' }); },
   warn: () => { for (const at of [0, .16]) tone(196, { len: .12, vol: .1, type: 'sawtooth', bright: 900, at }); },
-  spear: () => { hiss(.25, .2, { from: 2600, to: 500, q: 1.5 }); tone(140, { to: 60, len: .2, vol: .2 }); },
-  pick: s => tone(SCALE[s] * 2, { to: SCALE[s] * 3, len: .1, vol: .1, type: 'triangle' }),
+  spear: () => { hit('swing', .35); hit('wood', .42, { at: .08 }); },
+  pick: () => hit('pebble', .35),
   stir: () => { for (const at of [0, .35, .65, .88]) tone(98, { to: 80, len: .2, vol: .18, type: 'sawtooth', bright: 420, at }); },
-  wake: () => tone(233, { to: 220, len: .5, vol: .1, type: 'sawtooth', bright: 800 }),
+  wake: () => hit('growl', .23),
   sleep: () => run([4, 2, 0], .12, { len: .3, vol: .07 }),
-  roar: () => { hiss(.7, .3, { from: 500, to: 180, q: .8 }); tone(130, { to: 65, len: .7, vol: .3, type: 'sawtooth', bright: 600, vibrato: 14 }); },
+  roar: () => { hit('roar', .46); hit('growl', .28, { rate: .8, at: .05 }); },
   lever: () => { tone(200, { to: 120, len: .1, vol: .2, type: 'square', bright: 900 }); run([0, 2, 3, 5], .09, { len: .3, at: .15, type: 'triangle' }); },
   lap: () => { for (const [f, at, len] of [[294, 0, .18], [392, .2, .18], [440, .4, .6]]) tone(f, { len, vol: .1, type: 'sawtooth', bright: 1500, at }); },
-  page: () => (clips.heaven ? clip('heaven', .8) : [[62, 66, 69], [67, 71, 74], [69, 74, 78]].forEach((n, i) => sing(n, 'a', i * .55, i < 2 ? .6 : 1.4, .09, .25))),
+  page: () => { hit('page', .5); clips.heaven ? clip('heaven', .8) : [[62, 66, 69], [67, 71, 74], [69, 74, 78]].forEach((n, i) => sing(n, 'a', i * .55, i < 2 ? .6 : 1.4, .09, .25)); },
   end: () => { if (clips.hallelujah) clip('hallelujah', .8); else { hallelujah(0, 0); hallelujah(5, 3.8); } },
   win: () => (clips.hallelujah ? clip('hallelujah', .8, 4.4) : hallelujah(0, 0)),
   lost: () => run([5, 3, 2, 0], .2, { len: .35, type: 'triangle' }),
   wrong: () => { tone(185, { to: 120, len: .3, vol: .12, type: 'square', bright: 900 }); },
-  thud: () => { tone(90, { to: 35, len: .4, vol: .4 }); hiss(.2, .12, { from: 300 }); },
-  splash: () => { hiss(.45, .2, { from: 1800, to: 400, q: .7 }); tone(500, { to: 90, len: .25, vol: .08 }); },
+  thud: () => { hit('thud', .38, { rate: .85 }); tone(90, { to: 35, len: .3, vol: .2 }); },
+  splash: () => hit(any('splash', 3), .45),
   join: s => run([s, (s + 2) % 8, (s + 4) % 10], .08, { len: .22, type: 'triangle' }),
   wind: () => hiss(1.8, .7, { from: 400, to: 1100, q: 4 }),
 };
 export function play(k, who) { if (SOUNDS[k]) { unlock(); SOUNDS[k](who); } }
 
 // ---------- music ----------
-let song = null;   // { key, calm, tune, data, beat, time }
-// calm: the same tune, slow and soft, as the music of a story film
-export function music(key, calm = false) {
-  if (song?.key === key && song.calm === calm) return;
-  song = null;
-  if (TUNES[key]) { unlock(); const tune = calm ? { ...TUNES[key], soft: true, strings: true, drums: false, bpm: Math.min(80, TUNES[key].bpm * .65) } : TUNES[key]; song = { key, calm, tune, data: read(tune), beat: 0, time: ac.currentTime + .1 }; }
-}
-// One held note that swells and fades, under the melody of a story film.
-function strings(freq, len, at, out) {
-  const t = ac.currentTime + at, g = ac.createGain(), f = ac.createBiquadFilter(); f.frequency.value = 1100;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + Math.min(.6, len / 2)); g.gain.setValueAtTime(.022, t + len); g.gain.linearRampToValueAtTime(0, t + len + .5);
-  for (const off of [-6, 6]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = off; o.connect(f); o.start(t); o.stop(t + len + .55); }
-  f.connect(g).connect(out);
-}
-// Play the beats from a to b, starting `at` seconds from now.
-function stretch({ tune, data }, a, b, at, beat) {
-  const out = bus.duck, when = x => at + (x - a) * beat, inside = o => o.at >= a - 1e-6 && o.at < b - 1e-6, { soft, bar } = tune;
-  for (const n of data.notes.filter(inside)) {
-    const o = { len: Math.min(n.len * beat * .95, soft ? 2 : .45), at: when(n.at), out };
-    if (soft) { tone(hz(n.midi), { ...o, len: n.len * beat * 1.3, vol: .11, type: 'triangle' }); tone(hz(n.midi + 12), { ...o, vol: .025 }); }
-    else { tone(hz(n.midi), { ...o, vol: .085, type: 'square', bright: 2600 }); tone(hz(n.midi - 12), { ...o, vol: .035, type: 'triangle' }); }
-  }
-  if (tune.strings) data.chords.filter(inside).forEach(c => {
-    const root = 48 + c.root - (c.root > 6 ? 12 : 0);
-    for (const i of [0, 7, 12 + c.third, 19]) strings(hz(root + i), c.len * beat, when(c.at), out);
-  });
-  for (let x = Math.ceil(a - 1e-6); x < b - 1e-6; x++) {
-    const c = data.chords.findLast(c => c.at <= x + 1e-6), first = x % bar === 0, low = first || (bar === 4 && x % 4 === 2), root = 36 + c.root;
-    if (low) tone(hz(root + (first ? 0 : 7) + (root < 40 ? 12 : 0)), { len: beat * .8, vol: soft ? .1 : .17, type: 'triangle', at: when(x), out });
-    else for (const i of [0, c.third, 7]) tone(hz(60 + c.root + i - (c.root > 6 ? 12 : 0)), { len: beat * (soft ? .9 : .35), vol: .03, type: soft ? 'sine' : 'square', bright: soft ? 0 : 1600, at: when(x), out });
-    if (tune.drums) {
-      if (low) tone(120, { to: 45, len: .12, vol: .2, at: when(x), out }); else hiss(.09, .05, { from: 1800, q: .6, at: when(x), out });
-      for (const d of [0, .5]) hiss(.03, d ? .035 : .02, { from: 8000, type: 'highpass', at: when(x + d), out });
-    }
-  }
+// One piece for every mission, played by build/music.py on real instruments. Its last RING seconds fade away over the beginning of the next round.
+const RING = 7;
+let song = null;   // { key, out, buffer, next }
+export function music(key) {
+  if ((song?.key ?? null) === key) return;
+  if (song) { const { out } = song, t = ac.currentTime; out.gain.setTargetAtTime(0, t, .4); setTimeout(() => out.disconnect(), 3000); }
+  song = null; if (!key) return;
+  unlock(); const mine = song = { key, out: ac.createGain() }; mine.out.connect(bus.duck);
+  fetch(`music/${key}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { mine.buffer = b; }, () => { /* the game plays on without it */ });
 }
 setInterval(() => {
-  if (!song || ac.state !== 'running') return;
-  const beat = 60 / song.tune.bpm;
-  if (song.time < ac.currentTime - 1) song.time = ac.currentTime + .05;   // the computer was asleep
-  while (song.time < ac.currentTime + .4) {
-    stretch(song, song.beat, song.beat + 1, Math.max(0, song.time - ac.currentTime), beat);
-    song.beat = (song.beat + 1) % song.data.beats; song.time += beat;
-  }
+  if (!song?.buffer || ac.state !== 'running' || song.next > ac.currentTime + 3) return;
+  const s = ac.createBufferSource(), t = Math.max(song.next ?? 0, ac.currentTime + .05); s.buffer = song.buffer; s.connect(song.out); s.start(t); song.next = t + s.buffer.duration - RING;
 }, 100);

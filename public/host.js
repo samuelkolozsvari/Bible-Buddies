@@ -2,8 +2,9 @@ import { Game, MISSIONS, W, H, DT, PW, PH, RIGHT, LEFT, MIN, WON_TIME } from './
 import * as art from './art.js';
 import * as places from './places.js';
 import { film } from './film.js';
+import { T } from './text.js';
 import { play, unlock, volume, duck, music, tell } from './sound.js';
-import { createMenu, nextMission, saved, keep } from './menu.js';
+import { createMenu, saved, keep } from './menu.js';
 
 document.fonts.load(`40px ${art.FONT}`).finally(() => menu.draw());   // the buttons fit their words
 const c = document.getElementById('c').getContext('2d', { alpha: false });
@@ -23,7 +24,7 @@ const menu = createMenu(game, {
   },
   remove(p) { out.add(p.id); game.remove(p); },
 });
-const go = i => { if (game.start(i)) menu.close(); };
+const go = i => { if (game.phase === 'lobby') menu.choose(i); else if (game.start(i)) menu.close(); };
 
 // ---------- network ----------
 function connect() {
@@ -54,7 +55,7 @@ function view(id) {
 }
 let roster = '';
 setInterval(() => {
-  const now = [game.phase === 'lobby', game.players.map(p => [p.id, p.who, p.gone === null])].join();
+  const now = [game.phase, game.players.map(p => [p.id, p.who, p.gone === null, p.ready])].join();
   if (now !== roster) { roster = now; menu.draw(); }
   if (!online) return;
   for (const [id, last] of seen) {
@@ -73,7 +74,7 @@ addEventListener('keydown', e => {
   if (e.key === 'f' || e.key === 'F11') { e.preventDefault(); menu.fullscreen(); }
   else if (e.key === 'Escape') { if (menu.page !== 'main') menu.back(); else if (menu.open || game.phase !== 'lobby') menu.toggle(); }
   else if (step && (menu.open || game.phase === 'lobby')) { e.preventDefault(); menu.move(step); }
-  else if (e.key === 'Enter' && !button) game.phase === 'lobby' ? go(nextMission()) : game.phase === 'film' ? game.next() : game.begin();
+  else if (e.key === 'Enter' && !button) { if (game.phase === 'lobby') menu.start(); else game.next(); }   // next() only ever ends a film
   else if (e.key === 'r' && !menu.open) game.retry();
   else if (/^[0-9]$/.test(e.key)) go((+e.key + 9) % 10);
 });
@@ -84,18 +85,18 @@ let quiet = 1;
 function score() {
   const { phase, L, t } = game, age = t - game.since;
   if (phase === 'won' || (phase === 'end' && age < 9)) music(null);
-  else music(phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key, phase === 'film');
-  if (phase === 'won') tell(`${game.lang}-${L.key}`, -1); else tell(phase === 'film' && !menu.open ? `${game.lang}-${L.key}` : null, age);
+  else music(phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key);
+  if (phase === 'won') tell(L.key, -1); else tell(phase === 'film' && !menu.open ? L.key : null, age);
   let want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' ? .5 : 1;
   // A film's music belongs to its narrator: it keeps up with the sounds, even if the music of the game is turned down.
-  if (phase === 'film' && saved.music) want *= .75 * (Math.max(saved.music, saved.sounds) / saved.music) ** 1.5;
+  if (phase === 'film' && saved.music) want *= .16 * (Math.max(saved.music, saved.sounds) / saved.music) ** 1.5;
   if (want !== quiet) duck(quiet = want);
 }
 
 // ---------- effects ----------
 const DUST = '#d9bd95', GOLD = art.YELLOW;
 const BURSTS = {   // event: [how many, colour (none: every hero's, 'who': that hero's), speed]
-  land: [3, DUST, 70], grab: [4, 'who', 130], catch: [14, GOLD, 280], splash: [12, '#a9d0e2', 260], bloom: [12, 'who', 220], home: [12, 'who', 220], join: [12, 'who', 220], bell: [12, 'who', 220], lap: [10, GOLD, 200], thud: [18, DUST, 260],
+  crack: [12, '#c99a66', 260], land: [3, DUST, 70], grab: [4, 'who', 130], catch: [14, GOLD, 280], splash: [12, '#a9d0e2', 260], bloom: [12, 'who', 220], home: [12, 'who', 220], join: [12, 'who', 220], bell: [12, 'who', 220], lap: [10, GOLD, 200], thud: [18, DUST, 260],
   lift: [14, undefined, 260], win: [60, undefined, 620], smash: [12, '#cf7a4c', 260], ouch: [6, GOLD, 200], pick: [6, '#c9c5be', 150], clank: [8, '#d8dce2', 260], bonk: [22, GOLD, 380], spear: [14, DUST, 320], roar: [10, art.RED, 260], lever: [16, GOLD, 260], wrong: [8, art.RED, 180],
 };
 function onEvent(e) {
@@ -170,7 +171,7 @@ function drawLobby() {
     if (info.urls[1]) says(`${game.say('or')} ${info.urls[1].replace('http://', '')}`, 1555, 652, 34, 480);
   } else says(game.say(info ? 'nowifi' : 'starting'), 1575, 300, 50, 560);
   says(game.say('tagline'), 670, 246, 42, 800);
-  says(n ? `${game.say('here', { n })}. ${game.say(n < MIN ? 'more' : game.here.every(p => p.ready) ? 'press' : 'getready')}` : game.say('menu.need'), 868, 372, 44, 780, art.RED);
+  says(n ? `${game.say('here', { n })}. ${game.say(n < MIN ? 'more' : game.allReady ? 'press' : 'getready')}` : game.say('menu.need'), 868, 372, 44, 780, art.RED);
 }
 
 // What lies behind the players in each mission.
@@ -252,7 +253,7 @@ function render(dt) {
   }
   if (phase === 'film') {
     const m = k => game.say(`m.${L.key}.${k}`), id = 'film' + L.key + game.lang;
-    if (words?.key !== id) words = { key: id, lang: game.lang, name: m('name'), from: m('from'), lines: [0, 1, 2].map(i => m(`film.${i}`)) };
+    if (words?.key !== id) words = { key: id, name: m('name'), from: m('from'), lines: T[game.lang].m[L.key].film };
     film(c, L.key, words, age); return;
   }
   // everything of the mission moves with the picture

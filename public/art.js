@@ -430,7 +430,7 @@ export function goliath(c, L, t) {
   }
   for (const w of L.waves) { seed('gust'); shape(c, [[w.x - w.d * 50, 899], [w.x - w.d * 24, 870], [w.x + w.d * 6, 846], [w.x + w.d * 30, 868], [w.x + w.d * 14, 880], [w.x + w.d * 34, 899]], '#d9bd95', { w: 5 }); }
   seed('goliath'); const skin = '#c68c64', robe = '#c4594c', gold = '#e0b04e';
-  c.save(); c.translate(X, 900); c.rotate(dead * dead * 1.45 * -f); c.translate(Math.sin(t * 40) * (hurt ? 5 : 0), 0);
+  c.save(); c.translate(X, 900); c.rotate(dead * dead * 1.45 * f); c.translate(Math.sin(t * 40) * (hurt ? 5 : 0), 0);
   for (const s of [-1, 1]) { const y = s === f ? -up * 46 : 0; bar(c, [[s * 34, -130], [s * 40, -20 + y]], 33, skin, 5); shape(c, oval(s * 44, -13 + y, 34, 14, 11), '#8a5a3c', { w: 5 }); shape(c, box(s * 38 - 22, -84 + y, 44, 46), gold, { w: 5 }); }
   shape(c, [[-74, -300], [0, -312], [74, -300], [84, -180], [70, -108], [0, -100], [-70, -108], [-84, -180]], robe, { w: 6 });
   bar(c, [[-76, -142], [0, -134], [76, -142]], 9, '#8a5a3c', 4);
@@ -527,6 +527,7 @@ export function story(c, words, key, k, players, t) {
   });
   c.restore();
   players.forEach((p, i) => hero(c, { x: W / 2 + (i - (players.length - 1) / 2) * 150, y: 948, who: p.who, t, scale: 1.1, mood: p.ready ? 'happy' : 'idle' }));
+  players.forEach((p, i) => { if (p.ready) text(c, '✓', W / 2 + (i - (players.length - 1) / 2) * 150 + 62, 868, 50, '#3f7f46'); });
   const w = wide(c, words.ready, 42) + 90; card(c, W / 2 - w / 2, 974, w, 76, YELLOW); text(c, words.ready, W / 2, 1013, 42);
 }
 

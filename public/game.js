@@ -4,7 +4,7 @@ import { MISSIONS, lobby } from './missions.js';
 import { say } from './text.js';
 import { filmTime } from './voice.js';
 export { W, H, PW, PH, DT, LEFT, RIGHT, JUMP, SING, MISSIONS };
-export const MAX = 8, MIN = 2, HEROES = 14, STORY_TIME = 25, WON_TIME = 7;
+export const MAX = 8, MIN = 2, HEROES = 14, WON_TIME = 7;
 const LOOSE = ['pit', 'lift', 'ferry', 'wagon', 'plank', 'deck'];   // no place to come back to
 const SPEED = 330, JUMPV = 800, GRACE = 8;
 
@@ -153,16 +153,18 @@ export class Game {
 
   toLobby() { this.load({ key: 'lobby', make: lobby }, 'lobby', -1); this.players.forEach(p => { p.ready = false; }); }
 
-  // A phone can only say that it is ready. Starting is up to the big screen.
+  // The one button besides the controller: READY in the lobby and on the story page, SKIP in a film. It only counts when everybody has pressed it.
   ready(id) {
     const p = this.players.find(p => p.id === id);
-    if (!p || this.phase !== 'lobby') return;
-    p.ready = !p.ready; if (p.ready) this.emit('bell', cx(p), cy(p), p.who);
+    if (!p || !['lobby', 'story', 'film'].includes(this.phase)) return;
+    p.ready = !p.ready; if (p.ready && this.phase !== 'film') this.emit('bell', cx(p), cy(p), p.who);
   }
+
+  get allReady() { return this.here.length >= MIN && this.here.every(p => p.ready); }
 
   // The story page comes first; begin() opens the mission itself.
   start(index = 0) {
-    if (!MISSIONS[index] || this.here.length < MIN) return false;
+    if (!MISSIONS[index] || this.here.length < MIN || (this.phase === 'lobby' && !this.allReady)) return false;
     this.players.forEach(p => { p.ready = false; p.pressed = 0; });
     Object.assign(this, { phase: 'story', index, since: this.t });
     this.emit('page');
@@ -207,15 +209,15 @@ export class Game {
     this.players.filter(p => p.gone !== null && this.t - p.gone > GRACE).forEach(p => this.remove(p));
     if (this.phase === 'story') {
       if (this.players.length < MIN) return this.toLobby();
-      this.players.forEach(p => { if (p.pressed & JUMP) p.ready = true; p.pressed = 0; });
-      if (age > STORY_TIME || (this.here.length >= MIN && this.here.every(p => p.ready))) this.begin();
+      this.players.forEach(p => { p.pressed = 0; });
+      if (this.allReady) this.begin();
       return;
     }
     if (this.phase !== 'lobby' && this.crew.length < MIN) return this.toLobby();
     if (this.phase === 'won' && age > WON_TIME) { this.players.forEach(p => { p.ready = false; p.pressed = 0; }); this.phase = 'film'; this.since = this.t; this.emit('film'); return; }
     if (this.phase === 'film') {
-      this.players.forEach(p => { if (p.pressed & JUMP) p.ready = true; p.pressed = 0; });
-      if (age > filmTime(this.L.key, this.lang) || (age > 1 && this.here.length && this.here.every(p => p.ready))) this.next();
+      this.players.forEach(p => { p.pressed = 0; });
+      if (age > filmTime(this.L.key) || this.allReady) this.next();
       return;
     }
     if (this.phase === 'end' && age > 20) return this.toLobby();
@@ -371,10 +373,10 @@ export class Game {
     const p = this.players.find(p => p.id === id), { lang } = this, ph = (k, vars) => this.say(`phone.${k}`, vars);
     if (!p) return { lang, full: true };
     const enough = this.here.length >= MIN, me = { lang, who: p.who };
-    if (this.phase === 'lobby') return { ...me, start: true, ready: p.ready, pick: true, hint: ph(!p.ready ? 'choose' : enough ? 'ready' : 'wait'), act: this.act(p) };
+    if (this.phase === 'lobby') return { ...me, start: true, ready: p.ready, pick: true, hint: ph(!p.ready ? 'choose' : this.allReady ? 'ready' : enough ? 'others' : 'wait'), act: this.act(p) };
     const m = `m.${MISSIONS[this.index].key}`, title = this.say(`${m}.name`);
-    if (this.phase === 'story') return { ...me, title, hint: ph(p.ready ? 'others' : 'read') };
-    if (this.phase === 'film') return { ...me, title, hint: ph(p.ready ? 'others' : 'watch') };
+    if (this.phase === 'story') return { ...me, title, hint: ph(p.ready ? 'others' : 'read'), start: true, ready: p.ready };
+    if (this.phase === 'film') return { ...me, title, hint: p.ready ? ph('skips', { n: this.here.filter(p => p.ready).length, of: this.here.length }) : ph('watch'), start: true, skip: true, ready: p.ready };
     if (!p.crew) return { ...me, title: ph('hold'), hint: ph('later') };
     if (this.phase === 'won') return { ...me, title: this.say('won'), hint: '' };
     if (this.phase === 'lost') return { ...me, title: ph('again'), hint: this.why };

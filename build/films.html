@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bible Buddies: the story films</title>
+<meta name="description" content="Watch the 25 short story films of Bible Buddies, from Noah to Paul, in English and Hungarian.">
+<link rel="icon" href="../icon.png">
+<style>
+  @font-face { font-family: "Buddies Hand"; src: url(../hand.ttf); font-weight: 1 1000; }
+  * { box-sizing: border-box; } body { margin: 0; background: #fffdf7; color: #25222b; font: 1.35rem/1.35 "Buddies Hand", system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 1.4rem 1.2rem 4rem; }
+  header { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
+  h1 { font-weight: 400; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1; margin: 0; }
+  button { font: inherit; color: inherit; cursor: pointer; background: #fffdf7; border: 4px solid #25222b; }
+  button:hover, .films button:hover canvas { background: #fff3cd; } :focus-visible { outline: 4px solid #4d83b8; outline-offset: 3px; }
+  .langs { display: flex; gap: .6rem; } .langs button { padding: .3rem 1.1rem; border-radius: 14px 18px 12px 16px; } button[aria-pressed=true], .langs button[aria-pressed=true]:hover { background: #f2c24f; }
+  #stage { position: relative; background: #fffdf7; } #stage canvas { display: block; width: 100%; height: auto; border: 4px solid #25222b; border-radius: 14px; }
+  #stage:fullscreen { display: grid; place-items: center; } #stage:fullscreen canvas { border: 0; border-radius: 0; width: min(100vw, 177.78vh); }
+  #go { position: absolute; inset: 0; margin: auto; width: clamp(3.6rem, 12vw, 6.5rem); aspect-ratio: 1; border-radius: 50%; background: #f2c24f; padding: 0; } #go:hover { background: #ffd469; } #go svg { display: block; margin: auto; width: 50%; height: auto; transform: translateX(8%); } [hidden] { display: none !important; }
+  .bar { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; margin: .8rem 0 .4rem; } audio { flex: 1 1 260px; min-width: 0; } .bar button { padding: .3rem 1rem; border-radius: 14px 18px 12px 16px; }
+  .films { list-style: none; margin: 1.8rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 40vw), 1fr)); gap: 1.3rem 1.1rem; }
+  .films button { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; line-height: 1.15; } .films canvas { display: block; width: 100%; height: auto; border: 4px solid #25222b; border-radius: 12px; margin-bottom: .4rem; }
+  .films button[aria-pressed=true] { background: none; } .films button[aria-pressed=true] canvas { outline: 6px solid #f2c24f; } .films small { display: block; color: #b83a30; font-size: 1.15rem; } footer { color: #5d5764; }
+</style>
+<script type="importmap">"IMPORTS"</script>
+<main>
+  <header><h1></h1><div class="langs"><button lang="en" value="en">English</button><button lang="hu" value="hu">Magyar</button></div></header>
+  <div id="stage"><canvas width="1920" height="1080" role="img"></canvas><button id="go"><svg width="52" height="56" aria-hidden="true"><path d="M6 5 47 28 6 51Z" fill="#25222b" stroke="#25222b" stroke-width="6" stroke-linejoin="round"/></svg></button></div>
+  <div class="bar"><audio controls controlslist="nodownload"></audio><button id="full"></button></div>
+  <ul class="films"></ul>
+  <footer></footer>
+</main>
+<script type="module">
+import { film } from 'film.js';
+import { filmTime } from 'voice.js';
+import { FONT } from 'art.js';
+const FILMS = "FILMS", SAY = {
+  en: { title: 'Bible Buddies: the story films', play: 'Play', full: 'Full screen', foot: 'The narrator is a computer voice (Kokoro). The music is played on recordings of real instruments and singers: Sonatina Symphonic Orchestra by Mattias Westlund (CC Sampling Plus 1.0), VSCO 2 and VCSL by Versilian Studios (CC0). The stories are retold from the Bible chapters named under the films.' },
+  hu: { title: 'Bible Buddies: a történetek filmen', play: 'Lejátszás', full: 'Teljes képernyő', foot: 'A narrátor angolul beszél, magyar felirattal; számítógépes hang (Kokoro). A zene igazi hangszerek és énekesek felvételeiből készült: Sonatina Symphonic Orchestra, Mattias Westlund (CC Sampling Plus 1.0), VSCO 2 és VCSL, Versilian Studios (CC0). A történetek a filmek alatt megnevezett bibliai fejezeteket mesélik el.' } };
+const $ = s => document.querySelector(s), stage = $('#stage'), screen = $('#stage canvas'), c = screen.getContext('2d'), audio = $('audio'), go = $('#go'), list = $('.films');
+let lang, now, dirty = true;
+
+function choose(l, key, start) {
+  const other = key !== now?.key; dirty = true; lang = l; now = FILMS[l].find(f => f.key === key);
+  const say = SAY[l]; document.documentElement.lang = l; document.title = $('h1').textContent = say.title; $('#full').textContent = say.full; $('footer').textContent = say.foot; go.ariaLabel = `${say.play}: ${now.name}`; screen.ariaLabel = `${now.name}. ${now.lines.flat().join(' ')}`;
+  document.querySelectorAll('.langs button').forEach(b => { b.ariaPressed = b.value === l; });
+  FILMS[l].forEach((f, i) => { const b = list.children[i].firstChild; b.ariaPressed = f.key === key; b.lastChild.replaceChildren(f.name, Object.assign(document.createElement('small'), { textContent: f.from })); });
+  if (other) audio.src = `voice/${key}.mp3`; history.replaceState(null, '', `#${l}/${key}`);
+  if (start) audio.play().catch(() => { /* the browser wants a click: the big button is there */ });
+}
+FILMS.en.forEach(f => {
+  const li = document.createElement('li'), b = document.createElement('button'); b.append(Object.assign(document.createElement('canvas'), { width: 480, height: 210 }), document.createElement('span'));
+  b.onclick = () => { choose(lang, f.key, true); stage.scrollIntoView({ block: 'nearest' }); }; li.append(b); list.append(li);
+});
+document.querySelectorAll('.langs button').forEach(b => { b.onclick = () => choose(b.value, now.key, !audio.paused); });
+go.onclick = () => audio.play(); screen.onclick = () => (audio.paused ? audio.play() : audio.pause());
+const wide = stage.requestFullscreen ?? stage.webkitRequestFullscreen; $('#full').hidden = !wide; $('#full').onclick = () => wide.call(stage);   // an iPhone cannot
+audio.onplay = () => { go.hidden = true; };
+audio.onpause = () => { go.hidden = false; };
+audio.onseeked = () => { dirty = true; };
+
+function draw() {
+  if (dirty || !audio.paused) {
+    dirty = false; const whole = filmTime(now.key), age = audio.currentTime;
+    film(c, now.key, now, age || audio.played.length ? Math.min(age, whole - .01) : 3);   // before the start: a picture, not the empty first page
+  }
+  requestAnimationFrame(draw);
+}
+await document.fonts.load(`40px ${FONT}`).catch(() => {});
+FILMS.en.forEach((f, i) => { film(c, f.key, f, 3); const small = list.children[i].querySelector('canvas').getContext('2d'); small.imageSmoothingQuality = 'high'; small.drawImage(screen, 170, 97, 1580, 691, 0, 0, 480, 210); });
+const [l, key] = location.hash.slice(1).split('/'); choose(FILMS[l] ? l : navigator.language.startsWith('hu') ? 'hu' : 'en', FILMS.en.some(f => f.key === key) ? key : 'ark'); draw();
+</script>
+</html>

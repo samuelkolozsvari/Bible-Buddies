@@ -64,7 +64,7 @@ const PARTS = {
     c.translate(X, Y); c.scale(1.1, 1.1);
     if (k.hold === 'drum') { c.translate(5, -2); fill(c, oval(0, 0, 10), '#f5e4bd'); for (let j = 0; j < 5; j++) dot(c, Math.cos(j * 1.26) * 10, Math.sin(j * 1.26) * 10, 2.4); }
     if (k.hold === 'harp') { c.translate(4, -4); fill(c, [[-6, 11], [-8, -13], [2, -10], [13, -14], [6, 4]], '#e0a94c', { sharp: true }); for (const q of [-3, 1, 5]) brush(c, [[q, -8], [q - 1, 5]], 1.1); }
-    if (k.hold === 'pen') { c.rotate(.38); fill(c, [[-3.4, -34], [3.4, -34], [3.4, 8], [-3.4, 8]], '#e3b45c', { sharp: true, w: 2.6 }); fill(c, [[-3.4, 8], [3.4, 8], [0, 18]], INK, { sharp: true, w: 2 }); line(c, [[-3, -26], [3, -26]], 1.8); }
+    if (k.hold === 'pen') { c.rotate(.3); brush(c, [[0, 17], [0, -6]], 2.6); fill(c, [[0, -3], [-8, -11], [-9, -25], [-3, -38], [8, -47], [9, -32], [7, -16]], '#ffffff', { w: 2.4 }); brush(c, [[0, -2], [1, -20], [5, -38]], 1.6); for (const y of [-14, -23]) line(c, [[-7, y - 5], [0, y]], 1.5); }
     if (k.hold === 'wheat') for (const a of [.35, .75, 1.15]) { const q = Math.sin(a) * 24, z = -Math.cos(a) * 24; brush(c, [[-q * .3, -z * .3], [q, z]], 1.9, '#a9772a'); fill(c, oval(q, z, 3.4, 6.6, 8), '#f2cf5e', { w: 2.2 }); }
   },
 };

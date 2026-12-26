@@ -6,7 +6,7 @@
 
 [![Watch the trailer](docs/poster.jpg)](https://samuelkolozsvari.github.io/Bible-Buddies/)
 
-[**▶ Watch the trailer (1 minute)**](https://samuelkolozsvari.github.io/Bible-Buddies/)
+[**▶ Watch the trailer (1 minute)**](https://samuelkolozsvari.github.io/Bible-Buddies/) &nbsp;·&nbsp; [**▶ Watch the 25 story films**](https://samuelkolozsvari.github.io/Bible-Buddies/films/)
 
 ### Download
 
@@ -20,7 +20,7 @@ Free to download. No account, no app on the phones, no internet needed while you
 - **25 missions from Noah to Paul**, in the order of the Bible, and each needs all of you.
 - **Carry one another. Or throw.** If one falls or is caught, you all start again, and the screen says who did it.
 - **A short film after every mission** tells the story behind it, with a narrator, music and the chapter to read.
-- **English and Hungarian**, with old hymns as music.
+- **English and Hungarian**, with old hymns as quiet music: real instruments and a real choir, a different piece for every mission.
 
 ![Lobby with the QR code that phones scan](docs/lobby.jpg)
 
@@ -87,9 +87,9 @@ Beállítások alatt válaszd a magyar nyelvet. 25 küldetés, és mindegyik ut�
 | One Hundred and Fifty-Three | John 21 | cast the net on the right side, then pull it in together, in time with the waves | To God Be the Glory |
 | Shipwreck at Malta | Acts 27 | leave the breaking ship on planks and a raft until everyone is on land | Eternal Father, Strong to Save (Melita) |
 
-Whoever falls into a gap or the sea, stays behind on the race to the tomb, moves while the lions look or is caught by a guard starts the mission
-again for everybody, and the screen says who it was. After every mission there is a time to beat, up to three prizes, and a narrated film of twenty to thirty seconds; JUMP on
-every phone, or `Enter`, skips it.
+Whoever falls into a gap or the sea, stays behind on the race to the tomb, moves or sings while the lions look or is caught by a guard starts the mission
+again for everybody, and the screen says who it was. After every mission there is a time to beat, up to three prizes, and a film of about 45 seconds that tells the whole story, with an English
+narrator and subtitles in the language of the game. It is skipped when everybody presses SKIP, or with the button on the computer.
 
 Heroes: Noah, Moses, Miriam, David, Esther, Samson, Ruth, Daniel, Mary, Joseph, Deborah, Jonah, Jesus and Paul. The story text is
 retold in our own words, not quoted from a Bible translation, and simplified to fit a game.
@@ -98,7 +98,8 @@ retold in our own words, not quoted from a Bible translation, and simplified to 
 
 1. Open Bible Buddies on the computer (macOS or Windows). If the system asks about incoming connections, allow them.
 2. Scan the QR code with each phone, or type the address under it into the phone's browser.
-3. Pick a hero with the arrows and press READY. With 2 or more players in, press PLAY on the computer; phones cannot start the game.
+3. Pick a hero with the arrows and press READY.
+4. Choose a mission on the computer, or keep the one it suggests, and press START. It needs 2 or more players, and everybody must be ready. Phones cannot start the game.
 
 One phone is one player: a second tab on the same phone takes over the hero it already has.
 
@@ -108,9 +109,9 @@ is carried can JUMP off. In Jericho the same button is your voice, and on the ro
 The menu has missions, players (remove a phone that wandered off), language, music and sound volume, and full screen. The music of a story film is as loud as its narrator needs, even if the
 music of the game is turned down; at 0 it is off. During
 a mission, `Esc` or the ☰ button on any phone pauses the game and opens it; it is steered on the computer. Finished missions get a
-tick, and Play continues at the first one without.
+tick, and START suggests the first one without.
 
-Keys on the computer: `Enter` start, or skip a story page or film, `1`-`9` and `0` pick one of the first ten missions, `R` restart it, `Esc` menu, `F`
+Keys on the computer: `Enter` start, or skip a film, `1`-`9` and `0` pick one of the first ten missions, `R` restart it, `Esc` menu, `F`
 full screen.
 
 If phones cannot open the page: check that they are on the same wifi (not a guest network, which often blocks devices
@@ -135,7 +136,8 @@ npm run dist:win   # dist/win/*.exe and *.zip
 | `public/kit.js` | what missions are built from: ground, stones, gates, lifts, rafts and things to carry |
 | `public/text.js` | every word, in English and Hungarian |
 | `public/menu.js` | the menu on the big screen |
-| `public/tunes.js`, `public/sound.js` | the music as notes, and everything you hear |
+| `public/sound.js`, `public/sfx/` | everything you hear, and the recorded sound effects |
+| `public/music/`, `public/tunes.js`, `build/music.py` | the music, its melodies as notes, and the script that plays them on recorded instruments |
 | `public/pen.js` | the shaky ink line and the colours everything is drawn with |
 | `public/heroes.js` | the heroes |
 | `public/art.js`, `public/places.js` | everything else painted |
@@ -146,9 +148,26 @@ npm run dist:win   # dist/win/*.exe and *.zip
 | `public/phone.js` | the controller |
 
 The melodies are old hymns, carols and spirituals in the public domain, in our own arrangements; the start screen has its own
-tune. All sounds are made by the game, the choir too; only the
-narrator is recorded. It is a computer voice: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) in English, and [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) ([OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE)) in Hungarian. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
+tune. They are played on recordings of real instruments and singers: the choir is from the [Sonatina Symphonic Orchestra](https://github.com/peastman/sso) by Mattias Westlund
+([CC Sampling Plus 1.0](https://creativecommons.org/licenses/sampling+/1.0/)), the instruments are from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
+[Versilian Community Sample Library](https://github.com/sgossner/VCSL) (both CC0). The narrator is a computer voice, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), and speaks English; the subtitles are in the language of the game. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
 play after a mission and when a story page opens.
+
+Sound effects from [OpenGameArt](https://opengameart.org/content/mysfx), all CC0. Thank you!
+
+| sounds | from | by |
+|---|---|---|
+| splashes, water | [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) | rubberduck |
+| breaking jars, heavy stones | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | rubberduck |
+| falling stones, pebbles, fire, pages | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck |
+| landing | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) | rubberduck |
+| lions | [Monster Sound Effects Pack](https://opengameart.org/content/monster-sound-effects-pack) | Ogrebane |
+| grabbing, throwing, the shield | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude |
+| breaking wood | [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | qubodup |
+| the spear | [Impact](https://opengameart.org/content/impact) | qubodup |
+| menu click | [51 UI sound effects](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney |
+
+Singing, bells, jumps and the other small sounds are made by the game itself.
 
 Music in the trailer: "The Buddy Complex" by Gordon Goodwin's Big Phat Band, used with permission. It is not part of the game.
 

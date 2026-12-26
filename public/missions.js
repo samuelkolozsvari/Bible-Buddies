@@ -394,7 +394,7 @@ function carmel(g) {
       if (L.stage === 'back') {
         if (L.things.length) { L.things.forEach(o => { if (o.by) g.release(o); }); L.things = []; }
         L.farFor = g.crew.every(p => Math.abs(cx(p) - X) > 290) ? L.farFor + dt : 0;
-        if (L.farFor > 1.2) { L.fireAt = g.t; g.emit('part', X, 600); g.emit('fall', X, 700); }
+        if (L.farFor > 1.2) { L.fireAt = g.t; g.emit('fire', X, 600); g.emit('fall', X, 700); }
       } else if ((L.left -= dt) < 0) g.fail();
     },
   };
@@ -497,6 +497,8 @@ function lions(g) {
         g.emit('roar', cx(p), cy(p), p.who); g.die(p, 'moved');
       }
     },
+    // A song wakes them, and they catch whoever sings while they look.
+    sang(p) { if (L.mood === 'sleep') L.nextAt = g.t; else if (L.mood === 'awake') { g.emit('roar', cx(p), cy(p), p.who); g.die(p, 'sang'); } },
   };
   return L;
 }
@@ -570,7 +572,7 @@ function roof(g) {
         if (mat.x > LEFT_EDGE + 90 && mat.y < TOP) { L.stage = 'dig'; g.emit('bell', mat.x, mat.y); }
       } else if (L.stage === 'dig') {
         mat.up = false; mat.x += (LEFT_EDGE + 110 - mat.x) * Math.min(1, dt * 6); mat.y += (TOP - 24 - mat.y) * Math.min(1, dt * 9); mat.tilt *= .9;
-        for (const p of g.crew) if (p.landAt === g.t && p.ground === tiles) { L.dug++; g.emit('smash', cx(p), TOP); }
+        for (const p of g.crew) if (p.landAt === g.t && p.ground === tiles) { L.dug++; g.emit('crack', cx(p), TOP); }
         if (L.dug >= L.DIG) { L.stage = 'lower'; tiles.on = false; g.emit('fall', M, TOP); }
       } else {
         const team = [0, 1].map(L.side), slack = g.t - L.slipAt > .8;
@@ -753,7 +755,7 @@ function malta(g) {
     safe: p => cx(p) > SHORE + 10,
     task() { const x = Math.max(...g.crew.map(cx)), k = g.crew.filter(L.safe).length; return k ? ['shore', { n: k, of: g.crew.length }] : x < 780 ? ['ship'] : x > R - 130 ? ['raft'] : ['plank']; },
     after(dt) {
-      L.solids.forEach(s => { if (s.kind === 'deck' && s.on && g.t > s.at) { s.on = false; s.fell = g.t; g.emit('smash', cx(s), 780); g.emit('thud', cx(s), 800); } });
+      L.solids.forEach(s => { if (s.kind === 'deck' && s.on && g.t > s.at) { s.on = false; s.fell = g.t; g.emit('crack', cx(s), 780); g.emit('thud', cx(s), 800); } });
       if (g.crew.every(p => L.safe(p) && p.ground)) { L.ashore = (L.ashore ?? 0) + dt; if (L.ashore > 1.4) home(g); } else L.ashore = 0;
     },
   };

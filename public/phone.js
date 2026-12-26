@@ -52,7 +52,7 @@ function connect() {
     document.querySelectorAll('.pick').forEach(b => { b.hidden = !view.pick; });
     caption('sing', view.act ?? word('grab'));
     $('secret').textContent = view.secret ?? '';
-    caption('start', word(view.ready ? 'isready' : 'start')); $('start').hidden = !view.start; $('start').setAttribute('aria-pressed', !!view.ready); $('menu').hidden = !!view.pick; dress();
+    caption('start', `${word(view.skip ? 'skip' : 'start')}${view.ready ? ' ✓' : ''}`); $('start').hidden = !view.start; $('start').setAttribute('aria-pressed', !!view.ready); $('menu').hidden = !!view.pick; dress();
   };
   mine.onclose = e => {
     if (mine !== ws) return;

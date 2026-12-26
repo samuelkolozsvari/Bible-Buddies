@@ -4,7 +4,7 @@ import { TUNES, SCALE, read } from './public/tunes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
-import { Game, MISSIONS, HEROES, STORY_TIME, DT, PW, PH, LEFT, RIGHT, JUMP, SING } from './public/game.js';
+import { Game, MISSIONS, HEROES, DT, PW, PH, LEFT, RIGHT, JUMP, SING } from './public/game.js';
 import { root } from './public/kit.js';
 import { T } from './public/text.js';
 import { CAST } from './public/art.js';
@@ -18,10 +18,12 @@ const go = (p, x, tol = 12) => (mid(p) < x - tol ? RIGHT : mid(p) > x + tol ? LE
 const tick = (g, every = .3) => Math.floor(g.t / DT) % Math.round(every / DT) < 6;
 const at = key => MISSIONS.findIndex(m => m.key === key);
 
+const go1 = (g, i) => { if (g.phase === 'lobby') for (const p of g.players) if (!p.ready) g.ready(p.id); return g.start(i); };   // everybody READY, then START
+
 function newGame(n, level, seed = 1) {
   const g = new Game(rng(n * 97 + level * 7 + seed));
   for (let i = 0; i < n; i++) assert.ok(g.join('bot' + i));
-  g.start(level);
+  go1(g, level);
   assert.equal(g.phase, 'story');
   g.begin();
   assert.equal(g.phase, 'play');
@@ -379,9 +381,9 @@ test('missions stay finishable when a player leaves for good', () => {
 
 test('joining: 8 at most, no solo start, latecomers wait, returning phones keep their hero', () => {
   const g = new Game(rng(5));
-  g.join('a'); g.start(0);
+  g.join('a'); go1(g, 0);
   assert.equal(g.phase, 'lobby');
-  g.join('b'); g.start(0); g.begin();
+  g.join('b'); assert.equal(g.start(0), false, 'b is not ready'); go1(g, 0); g.begin();
   assert.equal(g.phase, 'play');
   g.join('c');
   assert.equal(g.crew.length, 2);
@@ -408,44 +410,46 @@ test('heroes: everyone has a different one, and picking skips the taken ones', (
   assert.ok(unique());
   for (let i = 0; i < 40; i++) { g.pick('abcdefgh'[i % 8], i % 3 ? 1 : -1); assert.ok(unique()); }
   const before = g.players[0].who;
-  g.start(0); g.pick('a', 1);
+  go1(g, 0); g.pick('a', 1);
   assert.equal(g.players[0].who, before);
 });
 
-test('story page: opens when all have read it, or by itself', () => {
-  const g = new Game(rng(5));
-  g.join('a'); g.join('b'); g.start(0);
-  g.input('a', JUMP); g.step();
-  assert.equal(g.phase, 'story');
-  g.input('b', JUMP); g.step();
-  assert.equal(g.phase, 'play');
-  g.start(1);
-  for (let t = 0; t < STORY_TIME + 1; t += DT) g.step();
-  assert.equal(g.phase, 'play');
+test('story page: opens only when everyone is ready', () => {
+  const g = new Game(rng(5)), wait = () => { for (let t = 0; t < 40; t += DT) g.step(); };
+  g.join('a'); g.join('b'); go1(g, 0); assert.equal(g.phase, 'story'); assert.equal(g.phoneView('a').ready, false);
+  g.input('a', JUMP); g.input('b', JUMP); wait(); assert.equal(g.phase, 'story', 'JUMP is not READY');
+  g.ready('a'); wait(); assert.equal(g.phase, 'story', 'b has not read it yet'); assert.equal(g.phoneView('a').ready, true);
+  g.ready('b'); g.step(); assert.equal(g.phase, 'play');
 });
 
-test('story film: comes after every mission, and leads on when all have seen it, or by itself', () => {
+test('story film: comes after every mission, and leads on when somebody skips it, or by itself', () => {
   assert.deepEqual([...FILMED].sort(), MISSIONS.map(m => m.key).sort());
-  for (const lang of [T.en, T.hu]) for (const { key } of MISSIONS) { assert.equal(lang.m[key].film.length, 3, key); for (const s of lang.m[key].film) assert.ok(s.length > 20 && s.length < 130, s); }
+  for (const { key } of MISSIONS) {
+    const shape = f => f.map(p => p.length); assert.deepEqual(shape(T.hu.m[key].film), shape(T.en.m[key].film), key); assert.deepEqual(shape(SHOTS[key]), shape(T.en.m[key].film), key);
+    for (const lang of [T.en, T.hu]) for (const s of lang.m[key].film.flat()) assert.ok(s.length > 15 && s.length < 131, s);
+  }
   const g = new Game(rng(5)); g.join('a'); g.join('b');
-  const wait = s => { for (let t = 0; t < s; t += DT) g.step(); }, show = i => { g.start(i); g.begin(); g.phase = 'film'; g.since = g.t; for (const p of g.players) { p.ready = false; p.pressed = 0; } };
-  show(0); g.input('a', JUMP); wait(1.2); assert.equal(g.phase, 'film');
-  g.input('b', JUMP); g.step(); assert.equal(g.phase, 'story'); assert.equal(g.index, 1);
-  g.input('a', 0); g.input('b', 0); show(0); wait(filmTime('ark', 'en') - 1); assert.equal(g.phase, 'film');
+  const wait = s => { for (let t = 0; t < s; t += DT) g.step(); }, show = i => { go1(g, i); g.begin(); g.phase = 'film'; g.since = g.t; for (const p of g.players) { p.ready = false; p.pressed = 0; } };
+  show(0); for (const id of ['a', 'b']) { g.input(id, JUMP); assert.ok(g.phoneView(id).skip); } wait(2); assert.equal(g.phase, 'film', 'JUMP does not skip');
+  g.ready('nobody'); g.ready('b'); wait(2); assert.equal(g.phase, 'film', 'one SKIP is not enough'); assert.equal(g.phoneView('b').hint, '1 of 2 want to skip');
+  g.ready('b'); g.ready('a'); wait(1); assert.equal(g.phase, 'film', 'b took it back'); g.ready('b'); g.step(); assert.equal(g.phase, 'story', 'everybody'); assert.equal(g.index, 1); assert.ok(!g.phoneView('a').skip);
+  assert.ok(g.players.every(p => !p.ready), 'SKIP is not READY'); show(0); g.ready('a'); g.leave('b'); g.join('c'); g.ready('c'); g.step(); assert.equal(g.phase, 'story', 'a lost phone holds nobody up');
+  g.join('b'); g.next(); assert.equal(g.phase, 'story', 'the button on the big screen only ends films');
+  g.input('a', 0); g.input('b', 0); show(0); wait(filmTime('ark') - 1); assert.equal(g.phase, 'film');
   wait(1.5); assert.equal(g.phase, 'story');
   show(MISSIONS.length - 1); g.next(); assert.equal(g.phase, 'end');
 });
 
-test('story film: the narrator has time for every caption, in both languages', () => {
-  for (const lang of ['en', 'hu']) for (const { key } of MISSIONS) {
-    assert.ok(existsSync(`public/voice/${lang}-${key}.mp3`), key);
-    T[lang].m[key].film.forEach((s, i) => { const long = SHOTS[lang][key][i]; assert.ok(long >= 6.5 && long < 12 && s.length / (long - 1.2) < 21, `${lang} ${key} ${s} ${long}`); });
+test('story film: the narrator has time for every caption, and so have the readers', () => {
+  for (const { key } of MISSIONS) {
+    assert.ok(existsSync(`public/voice/${key}.mp3`), key);
+    for (const lang of [T.en, T.hu]) lang.m[key].film.forEach((p, i) => p.forEach((s, j) => { const long = SHOTS[key][i][j]; assert.ok(long >= 2 && long < 12 && s.length / long < 18, `${key} ${s} ${long}`); }));
   }
 });
 
 test('story film: every picture starts on a clean page', () => {
   const calls = [], c = new Proxy({}, { get: (_, k) => (...a) => { calls.push([k, ...a]); }, set: () => true });
-  try { film(c, 'ark', { lang: 'en', ...T.en.m.ark, lines: T.en.m.ark.film }, 1); } catch { /* Node has no Path2D: only the first stroke matters */ }
+  try { film(c, 'ark', { ...T.en.m.ark, lines: T.en.m.ark.film }, 1); } catch { /* Node has no Path2D: only the first stroke matters */ }
   assert.deepEqual(calls[0], ['fillRect', 0, 0, 1920, 1080]);
 });
 
@@ -545,6 +549,14 @@ test('lions: moving while they look starts the mission again, standing still doe
   assert.equal(g.phase, 'lost'); assert.equal(g.L.blame.who, a.who); assert.equal(g.why, 'Noah moved!');
 });
 
+test('lions: a song wakes them, and singing while they look starts the mission again', () => {
+  const g = newGame(2, at('lions')), [a, b] = g.crew, song = () => { g.input('bot0', SING); g.step(); g.input('bot0', 0); };
+  a.x = 200; b.x = 500; for (let i = 0; i < 60; i++) g.step(); assert.equal(g.L.mood, 'sleep');
+  song(); g.step(); g.step(); assert.equal(g.L.mood, 'stir'); song(); assert.equal(g.phase, 'play');
+  while (g.L.mood === 'stir') g.step(); for (let i = 0; i < 30; i++) g.step(); song();
+  assert.equal(g.phase, 'lost'); assert.equal(g.L.blame.who, a.who); assert.equal(g.why, 'Noah sang!');
+});
+
 test('jonah: whoever jumps starts the mission again, but the chosen one who is thrown calms the sea', () => {
   let g = newGame(3, at('jonah')), { L } = g, [a, b] = g.crew; L.round = 2; L.things = []; L.lot = b.id;
   b.x = 200; b.y = 940; g.step(); assert.equal(L.calmAt, null); assert.equal(g.phase, 'lost'); assert.equal(L.blame.key, 'alone');
@@ -563,7 +575,7 @@ test('lobby: a phone says ready and takes it back, but does not start the game',
   const g = new Game(rng(5)); g.join('a'); g.join('b');
   g.ready('a'); g.ready('b'); g.input('a', JUMP); for (let t = 0; t < 2; t += DT) g.step(); assert.equal(g.phase, 'lobby');
   assert.equal(g.phoneView('a').ready, true); g.ready('a'); assert.equal(g.phoneView('a').ready, false);
-  g.ready('a'); g.start(0); g.toLobby(); assert.equal(g.phoneView('a').ready, false);
+  go1(g, 0); g.toLobby(); assert.equal(g.phoneView('a').ready, false);
 });
 
 test('a big stone does not wait for whoever is across already', () => {
@@ -632,8 +644,10 @@ test('both languages have the same texts, with the same blanks', () => {
 });
 
 test('every tune has as many beats of melody as of chords, in whole bars', () => {
-  for (const [key, tune] of Object.entries(TUNES)) { const { beats, chordBeats } = read(tune); assert.equal(beats, chordBeats, key); assert.equal(beats % tune.bar, 0, key); }
-  for (const { key } of MISSIONS) assert.ok(TUNES[key], key);
+  for (const [key, tune] of Object.entries(TUNES)) { const { beats, chordBeats, notes, chords } = read(tune); assert.ok(notes.every(n => Number.isInteger(n.midi)) && chords.every(c => Number.isInteger(c.root)), key); assert.equal(beats, chordBeats, key); assert.equal(beats % tune.bar, 0, key); }
+  for (const { key } of [...MISSIONS, { key: 'lobby' }, { key: 'end' }]) { assert.ok(TUNES[key], key); assert.ok(existsSync(`public/music/${key}.mp3`), `${key}: build/music.py`); }
+  const SFX = readFileSync('public/sound.js', 'utf8').match(/SFX = '([^']+)'/)[1].split(' ');   // not imported: its timer would never let the tests end
+  for (const k of SFX) assert.ok(existsSync(`public/sfx/${k}.mp3`), k); assert.equal(readdirSync('public/sfx').length, SFX.length);
 });
 
 test('a tap shorter than one step still jumps', () => {
@@ -669,7 +683,7 @@ test('server relays phones to the big screen and refuses strangers', async () =>
     await assert.rejects(open('/ws-host', { origin: 'http://evil.example' }));
     await assert.rejects(open('/ws?id=NOPE'));
     // Everything the two pages ask for must be on the server's list.
-    const files = [...readdirSync('public').filter(f => /\.(js|mp3|ttf)$/.test(f)), ...readdirSync('public/voice').map(f => `voice/${f}`)];
+    const files = [...readdirSync('public').filter(f => /\.(js|mp3|ttf)$/.test(f)), ...['voice', 'music'].flatMap(d => readdirSync(`public/${d}`).map(f => `${d}/${f}`))];
     for (const f of files) assert.equal((await fetch(`http://127.0.0.1:${s.port}/${f}`)).status, 200, f);
     assert.equal((await fetch(`http://127.0.0.1:${s.port}/server.js`)).status, 404);
     assert.equal((await fetch(`http://127.0.0.1:${s.port}/..%2fserver.js`)).status, 404);
