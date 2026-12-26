@@ -1,12 +1,11 @@
 # Speaks the story films: public/voice/<language>-<mission>.mp3 and public/voice.js, from the captions in public/text.js.
 # Run after a caption changes: python build/narrate.py <folder with the voices>
-# English: Kokoro, voice am_michael (Apache 2.0): kokoro-v1.0.onnx, voices-v1.0.bin. Hungarian: Piper, voice imre (CC0): hu_HU-imre-medium.onnx and .onnx.json.
-# Needs ffmpeg, node, and: pip install kokoro-onnx phonemizer espeakng-loader soundfile
+# English: Kokoro, voice am_michael (Apache 2.0): kokoro-v1.0.onnx, voices-v1.0.bin.
+# Hungarian: Supertonic 3, voice M2 (OpenRAIL-M: always say that it is a computer voice): in the folder supertonic, all files of its onnx folder and voice_styles/M2.json.
+# Needs ffmpeg, node, and: pip install kokoro-onnx espeakng-loader
 import json, os, subprocess, sys, unicodedata
 import espeakng_loader, numpy as np, onnxruntime
 from kokoro_onnx import EspeakConfig, Kokoro
-from phonemizer.backend import EspeakBackend
-from phonemizer.backend.espeak.wrapper import EspeakWrapper
 
 ROOT, VOICES = os.path.dirname(os.path.dirname(os.path.abspath(__file__))), sys.argv[1]
 SHOT, LEAD, TAIL = 6.5, .4, .9   # a shot lasts at least SHOT seconds; silence before and after the words
@@ -21,15 +20,23 @@ def en(s):
     for a, b in SAY_EN.items(): p = p.replace(a, b)
     return kokoro.create(p, voice='am_michael', speed=1, is_phonemes=True)
 
-EspeakWrapper.set_library(espeakng_loader.get_library_path()); EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
-imre, espeak = onnxruntime.InferenceSession(f'{VOICES}/hu_HU-imre-medium.onnx', providers=['CPUExecutionProvider']), EspeakBackend('hu', preserve_punctuation=True, with_stress=True)
-about = json.load(open(f'{VOICES}/hu_HU-imre-medium.onnx.json')); ids = about['phoneme_id_map']
+load = lambda f: json.load(open(f'{VOICES}/supertonic/{f}.json'))
+about, letters, m2 = load('tts'), load('unicode_indexer'), load('M2')
+timbre, pace = (np.array(m2[k]['data'], np.float32).reshape(m2[k]['dims']) for k in ('style_ttl', 'style_dp'))
+model = {f: onnxruntime.InferenceSession(f'{VOICES}/supertonic/{f}.onnx', providers=['CPUExecutionProvider']) for f in ('duration_predictor', 'text_encoder', 'vector_estimator', 'vocoder')}
+STEPS = 16
 def hu(s):
     for a, b in SAY_HU.items(): s = s.replace(a, b)
-    q = [*ids['^'], *ids['_']]
-    for c in unicodedata.normalize('NFD', espeak.phonemize([s], strip=True)[0]): q += [*ids[c], *ids['_']]
-    q += ids['$']
-    return imre.run(None, {'input': np.array([q], np.int64), 'input_lengths': np.array([len(q)], np.int64), 'scales': np.array([.5, 1, .333], np.float32)})[0].squeeze(), about['audio']['sample_rate']
+    ids = np.array([[letters[ord(c)] for c in unicodedata.normalize('NFKD', f'<hu>{s}</hu>')]], np.int64)
+    assert (ids >= 0).all(), s   # a letter the voice does not know
+    text = {'text_ids': ids, 'text_mask': np.ones((1, 1, ids.size), np.float32)}
+    long = float(model['duration_predictor'].run(None, {**text, 'style_dp': pace})[0].item())
+    rate, chunk = about['ae']['sample_rate'], about['ae']['base_chunk_size'] * about['ttl']['chunk_compress_factor']
+    n = int(np.ceil(long * rate / chunk))
+    x = np.random.default_rng(3).standard_normal((1, about['ttl']['latent_dim'] * about['ttl']['chunk_compress_factor'], n)).astype(np.float32)   # the same words always sound the same
+    known = {'text_emb': model['text_encoder'].run(None, {**text, 'style_ttl': timbre})[0], 'style_ttl': timbre, 'text_mask': text['text_mask'], 'latent_mask': np.ones((1, 1, n), np.float32), 'total_step': np.array([STEPS], np.float32)}
+    for i in range(STEPS): x = model['vector_estimator'].run(None, {**known, 'noisy_latent': x, 'current_step': np.array([i], np.float32)})[0]
+    return model['vocoder'].run(None, {'latent': x})[0].squeeze()[:int(long * rate)], rate
 
 js = "import { T } from './public/text.js'; console.log(JSON.stringify(Object.fromEntries(['en', 'hu'].map(l => [l, Object.fromEntries(Object.entries(T[l].m).map(([k, m]) => [k, m.film]))]))))"
 films = json.loads(subprocess.run(['node', '--input-type=module', '-e', js], cwd=ROOT, capture_output=True, check=True, text=True).stdout)

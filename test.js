@@ -439,7 +439,7 @@ test('story film: comes after every mission, and leads on when all have seen it,
 test('story film: the narrator has time for every caption, in both languages', () => {
   for (const lang of ['en', 'hu']) for (const { key } of MISSIONS) {
     assert.ok(existsSync(`public/voice/${lang}-${key}.mp3`), key);
-    T[lang].m[key].film.forEach((s, i) => { const long = SHOTS[lang][key][i]; assert.ok(long >= 6.5 && long < 10.5 && s.length / (long - 1.2) < 21, `${lang} ${key} ${s} ${long}`); });
+    T[lang].m[key].film.forEach((s, i) => { const long = SHOTS[lang][key][i]; assert.ok(long >= 6.5 && long < 12 && s.length / (long - 1.2) < 21, `${lang} ${key} ${s} ${long}`); });
   }
 });
 

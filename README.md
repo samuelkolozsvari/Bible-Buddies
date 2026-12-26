@@ -88,7 +88,7 @@ Beállítások alatt válaszd a magyar nyelvet. 25 küldetés, és mindegyik ut�
 | Shipwreck at Malta | Acts 27 | leave the breaking ship on planks and a raft until everyone is on land | Eternal Father, Strong to Save (Melita) |
 
 Whoever falls into a gap or the sea, stays behind on the race to the tomb, moves while the lions look or is caught by a guard starts the mission
-again for everybody, and the screen says who it was. After every mission there is a time to beat, up to three prizes, and a narrated film of about twenty seconds; JUMP on
+again for everybody, and the screen says who it was. After every mission there is a time to beat, up to three prizes, and a narrated film of twenty to thirty seconds; JUMP on
 every phone, or `Enter`, skips it.
 
 Heroes: Noah, Moses, Miriam, David, Esther, Samson, Ruth, Daniel, Mary, Joseph, Deborah, Jonah, Jesus and Paul. The story text is
@@ -147,7 +147,7 @@ npm run dist:win   # dist/win/*.exe and *.zip
 
 The melodies are old hymns, carols and spirituals in the public domain, in our own arrangements; the start screen has its own
 tune. All sounds are made by the game, the choir too; only the
-narrator is recorded. It is a computer voice: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) in English, and [Piper](https://huggingface.co/rhasspy/piper-voices) Imre (CC0) in Hungarian. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
+narrator is recorded. It is a computer voice: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) in English, and [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) ([OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE)) in Hungarian. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
 play after a mission and when a story page opens.
 
 Music in the trailer: "The Buddy Complex" by Gordon Goodwin's Big Phat Band, used with permission. It is not part of the game.
