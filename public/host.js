@@ -2,7 +2,7 @@ import { Game, MISSIONS, W, H, DT, PW, PH, RIGHT, LEFT, MIN, WON_TIME } from './
 import * as art from './art.js';
 import * as places from './places.js';
 import { film } from './film.js';
-import { play, unlock, volume, duck, music } from './sound.js';
+import { play, unlock, volume, duck, music, tell } from './sound.js';
 import { createMenu, nextMission, saved, keep } from './menu.js';
 
 document.fonts.load(`40px ${art.FONT}`).finally(() => menu.draw());   // the buttons fit their words
@@ -84,8 +84,9 @@ let quiet = 1;
 function score() {
   const { phase, L, t } = game, age = t - game.since;
   if (phase === 'won' || (phase === 'end' && age < 9)) music(null);
-  else music(phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key);
-  const want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' || phase === 'film' ? .5 : 1;
+  else music(phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key, phase === 'film');
+  if (phase === 'won') tell(`${game.lang}-${L.key}`, -1); else tell(phase === 'film' && !menu.open ? `${game.lang}-${L.key}` : null, age);
+  const want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' ? .5 : 1;
   if (want !== quiet) duck(quiet = want);
 }
 
@@ -249,7 +250,7 @@ function render(dt) {
   }
   if (phase === 'film') {
     const m = k => game.say(`m.${L.key}.${k}`), id = 'film' + L.key + game.lang;
-    if (words?.key !== id) words = { key: id, name: m('name'), from: m('from'), lines: [0, 1, 2].map(i => m(`film.${i}`)) };
+    if (words?.key !== id) words = { key: id, lang: game.lang, name: m('name'), from: m('from'), lines: [0, 1, 2].map(i => m(`film.${i}`)) };
     film(c, L.key, words, age); return;
   }
   // everything of the mission moves with the picture

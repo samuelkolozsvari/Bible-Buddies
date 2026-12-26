@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import qrcode from 'qrcode-generator';
 
 const PAGES = { '/': 'phone.html', '/host': 'host.html' };
-const FILES = ['phone.js', 'host.js', 'menu.js', 'game.js', 'kit.js', 'missions.js', 'text.js', 'art.js', 'places.js', 'film.js', 'pen.js', 'heroes.js', 'sound.js', 'tunes.js', 'hallelujah.mp3', 'heaven.mp3', 'hand.ttf'];
+const FILES = ['phone.js', 'host.js', 'menu.js', 'game.js', 'kit.js', 'missions.js', 'text.js', 'art.js', 'places.js', 'film.js', 'pen.js', 'heroes.js', 'sound.js', 'tunes.js', 'voice.js', 'hallelujah.mp3', 'heaven.mp3', 'hand.ttf'];
 const TYPES = { js: 'text/javascript; charset=utf-8', html: 'text/html; charset=utf-8', mp3: 'audio/mpeg', ttf: 'font/ttf' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:";
 const VIRTUAL = /utun|tun|tap|bridge|veth|docker|vmnet|vmware|virtualbox|wsl|tailscale|zerotier|hyper-v|awdl|llw/i;
@@ -43,7 +43,7 @@ export function startServer(port = 4747, tries = 20) {
     const path = new URL(req.url, 'http://x').pathname;
     const send = (code, type, body) => res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'content-security-policy': CSP }).end(body);
     if (path === '/info') return send(200, 'application/json', JSON.stringify(info(server.address().port)));
-    const file = PAGES[path] ?? (FILES.includes(path.slice(1)) ? path.slice(1) : null);
+    const file = PAGES[path] ?? (FILES.includes(path.slice(1)) || /^\/voice\/(en|hu)-[a-z]+\.mp3$/.test(path) ? path.slice(1) : null);
     if (!file) return send(404, 'text/plain', 'Not found');
     try {
       const body = await readFile(fileURLToPath(new URL(`public/${file}`, import.meta.url)));

@@ -1,14 +1,15 @@
 // Bots play every mission through the same inputs a phone sends, with 2 to 8 players.
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { TUNES, SCALE, read } from './public/tunes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
-import { Game, MISSIONS, HEROES, STORY_TIME, FILM_TIME, DT, PW, PH, LEFT, RIGHT, JUMP, SING } from './public/game.js';
+import { Game, MISSIONS, HEROES, STORY_TIME, DT, PW, PH, LEFT, RIGHT, JUMP, SING } from './public/game.js';
 import { root } from './public/kit.js';
 import { T } from './public/text.js';
 import { CAST } from './public/art.js';
-import { FILMED } from './public/film.js';
+import { FILMED, film } from './public/film.js';
+import { SHOTS, filmTime } from './public/voice.js';
 import { startServer, lanAddresses } from './server.js';
 
 const mid = p => p.x + PW / 2, mid0 = o => o.x + o.w / 2, close = (p, o) => Math.abs(mid0(o) - mid(p)) < 55 && Math.abs(o.y + o.h - feet(p)) < 90, feet = p => p.y + PH;
@@ -421,9 +422,22 @@ test('story film: comes after every mission, and leads on when all have seen it,
   const wait = s => { for (let t = 0; t < s; t += DT) g.step(); }, show = i => { g.start(i); g.begin(); g.phase = 'film'; g.since = g.t; for (const p of g.players) { p.ready = false; p.pressed = 0; } };
   show(0); g.input('a', JUMP); wait(1.2); assert.equal(g.phase, 'film');
   g.input('b', JUMP); g.step(); assert.equal(g.phase, 'story'); assert.equal(g.index, 1);
-  g.input('a', 0); g.input('b', 0); show(0); wait(FILM_TIME - 1); assert.equal(g.phase, 'film');
+  g.input('a', 0); g.input('b', 0); show(0); wait(filmTime('ark', 'en') - 1); assert.equal(g.phase, 'film');
   wait(1.5); assert.equal(g.phase, 'story');
   show(MISSIONS.length - 1); g.next(); assert.equal(g.phase, 'end');
+});
+
+test('story film: the narrator has time for every caption, in both languages', () => {
+  for (const lang of ['en', 'hu']) for (const { key } of MISSIONS) {
+    assert.ok(existsSync(`public/voice/${lang}-${key}.mp3`), key);
+    T[lang].m[key].film.forEach((s, i) => { const long = SHOTS[lang][key][i]; assert.ok(long >= 6.5 && long < 10.5 && s.length / (long - 1.2) < 21, `${lang} ${key} ${s} ${long}`); });
+  }
+});
+
+test('story film: every picture starts on a clean page', () => {
+  const calls = [], c = new Proxy({}, { get: (_, k) => (...a) => { calls.push([k, ...a]); }, set: () => true });
+  try { film(c, 'ark', { lang: 'en', ...T.en.m.ark, lines: T.en.m.ark.film }, 1); } catch { /* Node has no Path2D: only the first stroke matters */ }
+  assert.deepEqual(calls[0], ['fillRect', 0, 0, 1920, 1080]);
 });
 
 test('the missions follow the Bible from Noah to Paul', () => {
@@ -623,7 +637,7 @@ test('server relays phones to the big screen and refuses strangers', async () =>
     await assert.rejects(open('/ws-host', { origin: 'http://evil.example' }));
     await assert.rejects(open('/ws?id=NOPE'));
     // Everything the two pages ask for must be on the server's list.
-    const files = readdirSync('public').filter(f => /\.(js|mp3|ttf)$/.test(f));
+    const files = [...readdirSync('public').filter(f => /\.(js|mp3|ttf)$/.test(f)), ...readdirSync('public/voice').map(f => `voice/${f}`)];
     for (const f of files) assert.equal((await fetch(`http://127.0.0.1:${s.port}/${f}`)).status, 200, f);
     assert.equal((await fetch(`http://127.0.0.1:${s.port}/server.js`)).status, 404);
     assert.equal((await fetch(`http://127.0.0.1:${s.port}/..%2fserver.js`)).status, 404);

@@ -19,7 +19,7 @@ Free to download. No account, no app on the phones, no internet needed while you
 - **Everybody plays.** Scan the code, pick a hero, press READY. Your phone is the controller.
 - **25 missions from Noah to Paul**, in the order of the Bible, and each needs all of you.
 - **Carry one another. Or throw.** When it goes wrong, the screen says who did it.
-- **A short film after every mission** tells the story behind it, with the chapter to read.
+- **A short film after every mission** tells the story behind it, with a narrator, music and the chapter to read.
 - **English and Hungarian**, with old hymns as music.
 
 ![Lobby with the QR code that phones scan](docs/lobby.jpg)
@@ -87,7 +87,7 @@ Beállítások alatt válaszd a magyar nyelvet. 25 küldetés, és mindegyik ut�
 | One Hundred and Fifty-Three | John 21 | cast the net on the right side, then pull it in together, in time with the waves | To God Be the Glory |
 | Shipwreck at Malta | Acts 27 | leave the breaking ship on planks and a raft until everyone is on land | Eternal Father, Strong to Save (Melita) |
 
-When something goes wrong, the screen says who did it. After every mission there is a time to beat, up to three prizes, and a film of twenty seconds; JUMP on
+When something goes wrong, the screen says who did it. After every mission there is a time to beat, up to three prizes, and a narrated film of about twenty seconds; JUMP on
 every phone, or `Enter`, skips it.
 
 Heroes: Noah, Moses, Miriam, David, Esther, Samson, Ruth, Daniel, Mary, Joseph, Deborah, Jonah, Jesus and Paul. The story text is
@@ -138,12 +138,14 @@ npm run dist:win   # dist/win/*.exe and *.zip
 | `public/heroes.js` | the heroes |
 | `public/art.js`, `public/places.js` | everything else painted |
 | `public/film.js` | the story films after the missions |
+| `public/voice/`, `public/voice.js`, `build/narrate.py` | the narrator of the films, the length of each shot, and the script that makes both from the captions |
 | `public/hand.ttf`, `build/font.js` | our own hand lettering, and the script that makes it |
 | `public/host.js` | the big screen |
 | `public/phone.js` | the controller |
 
 The melodies are old hymns, carols and spirituals in the public domain, in our own arrangements; the start screen has its own
-tune. All sounds are made by the game, the choir too. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
+tune. All sounds are made by the game, the choir too; only the
+narrator is recorded. It is a computer voice: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) in English, and [Piper](https://huggingface.co/rhasspy/piper-voices) Imre (CC0) in Hungarian. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
 play after a mission and when a story page opens.
 
 Everything is drawn in code, as ink on white paper. The art style is inspired by [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase) (MIT). The drawing

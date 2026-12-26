@@ -2,8 +2,9 @@
 import { W, H, PW, PH, DT, LEFT, RIGHT, JUMP, SING, GRAVITY, clamp, cx, cy, run, root } from './kit.js';
 import { MISSIONS, lobby } from './missions.js';
 import { say } from './text.js';
+import { filmTime } from './voice.js';
 export { W, H, PW, PH, DT, LEFT, RIGHT, JUMP, SING, MISSIONS };
-export const MAX = 8, MIN = 2, HEROES = 14, STORY_TIME = 25, WON_TIME = 7, FILM_TIME = 19.5;
+export const MAX = 8, MIN = 2, HEROES = 14, STORY_TIME = 25, WON_TIME = 7;
 const LOOSE = ['pit', 'lift', 'ferry', 'wagon', 'plank', 'deck'];   // no place to come back to
 const SPEED = 330, JUMPV = 800, GRACE = 8;
 
@@ -200,7 +201,7 @@ export class Game {
     if (this.phase === 'won' && age > WON_TIME) { this.players.forEach(p => { p.ready = false; p.pressed = 0; }); this.phase = 'film'; this.since = this.t; this.emit('film'); return; }
     if (this.phase === 'film') {
       this.players.forEach(p => { if (p.pressed & JUMP) p.ready = true; p.pressed = 0; });
-      if (age > FILM_TIME || (age > 1 && this.here.length && this.here.every(p => p.ready))) this.next();
+      if (age > filmTime(this.L.key, this.lang) || (age > 1 && this.here.length && this.here.every(p => p.ready))) this.next();
       return;
     }
     if (this.phase === 'end' && age > 20) return this.toLobby();

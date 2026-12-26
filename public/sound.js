@@ -62,6 +62,17 @@ function clip(name, vol, len) {
   s.connect(g).connect(bus.sounds); s.start(t); s.stop(t + end);
 }
 
+// The narrator of the story films. Called on every frame: `id` is the film, or null for silence; `age` its seconds, below 0 to only get it ready.
+let track = {}, voice = null;   // track: { id, buffer }, voice: { s, g, id, zero }
+export function tell(id, age) {
+  if (!ac) return;
+  if (id && track.id !== id) { const mine = track = { id }; fetch(`voice/${id}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { mine.buffer = b; }, () => { /* the captions tell it */ }); }
+  const now = ac.currentTime, on = id && age >= 0;
+  if (voice && (!on || voice.id !== id || Math.abs(now - voice.zero - age) > .3)) { voice.g.gain.setTargetAtTime(0, now, .02); voice.s.stop(now + .15); voice = null; }
+  if (!on || voice || !track.buffer || age >= track.buffer.duration) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = track.buffer; s.connect(g).connect(bus.sounds); s.start(now, age); voice = { s, g, id, zero: now - age };
+}
+
 const run = (notes, gap, o) => notes.forEach((n, i) => tone(SCALE[n], { ...o, at: (o.at ?? 0) + i * gap }));
 const SOUNDS = {
   click: () => tone(660, { to: 880, len: .07, vol: .1, type: 'triangle' }),
@@ -104,11 +115,19 @@ const SOUNDS = {
 export function play(k, who) { if (SOUNDS[k]) { unlock(); SOUNDS[k](who); } }
 
 // ---------- music ----------
-let song = null;   // { key, tune, data, beat, time }
-export function music(key) {
-  if (song?.key === key) return;
+let song = null;   // { key, calm, tune, data, beat, time }
+// calm: the same tune, slow and soft, as the music of a story film
+export function music(key, calm = false) {
+  if (song?.key === key && song.calm === calm) return;
   song = null;
-  if (TUNES[key]) { unlock(); song = { key, tune: TUNES[key], data: read(TUNES[key]), beat: 0, time: ac.currentTime + .1 }; }
+  if (TUNES[key]) { unlock(); const tune = calm ? { ...TUNES[key], soft: true, strings: true, drums: false, bpm: Math.min(80, TUNES[key].bpm * .65) } : TUNES[key]; song = { key, calm, tune, data: read(tune), beat: 0, time: ac.currentTime + .1 }; }
+}
+// One held note that swells and fades, under the melody of a story film.
+function strings(freq, len, at, out) {
+  const t = ac.currentTime + at, g = ac.createGain(), f = ac.createBiquadFilter(); f.frequency.value = 1100;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + Math.min(.6, len / 2)); g.gain.setValueAtTime(.022, t + len); g.gain.linearRampToValueAtTime(0, t + len + .5);
+  for (const off of [-6, 6]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = off; o.connect(f); o.start(t); o.stop(t + len + .55); }
+  f.connect(g).connect(out);
 }
 // Play the beats from a to b, starting `at` seconds from now.
 function stretch({ tune, data }, a, b, at, beat) {
@@ -118,6 +137,10 @@ function stretch({ tune, data }, a, b, at, beat) {
     if (soft) { tone(hz(n.midi), { ...o, len: n.len * beat * 1.3, vol: .11, type: 'triangle' }); tone(hz(n.midi + 12), { ...o, vol: .025 }); }
     else { tone(hz(n.midi), { ...o, vol: .085, type: 'square', bright: 2600 }); tone(hz(n.midi - 12), { ...o, vol: .035, type: 'triangle' }); }
   }
+  if (tune.strings) data.chords.filter(inside).forEach(c => {
+    const root = 48 + c.root - (c.root > 6 ? 12 : 0);
+    for (const i of [0, 7, 12 + c.third, 19]) strings(hz(root + i), c.len * beat, when(c.at), out);
+  });
   for (let x = Math.ceil(a - 1e-6); x < b - 1e-6; x++) {
     const c = data.chords.findLast(c => c.at <= x + 1e-6), first = x % bar === 0, low = first || (bar === 4 && x % 4 === 2), root = 36 + c.root;
     if (low) tone(hz(root + (first ? 0 : 7) + (root < 40 ? 12 : 0)), { len: beat * .8, vol: soft ? .1 : .17, type: 'triangle', at: when(x), out });

@@ -1,11 +1,12 @@
 // After every mission a short film tells the whole story: three pictures that move, with one caption each. The words are in text.js.
-import { W, H, FILM_TIME } from './game.js';
+import { W, H } from './game.js';
+import { SHOTS } from './voice.js';
 import { TAU, INK, PAPER, PENCIL, RED, YELLOW, GREEN, BLUE, PURPLE, seed, line, bar, shape, oval, box, dot, frame } from './pen.js';
 import { hero } from './heroes.js';
 import * as art from './art.js';
 import * as P from './places.js';
 
-const SHOT = FILM_TIME / 3, G = 690, X0 = 150, X1 = 1770, Y0 = 44, Y1 = 800, { animal, arrow, folk, glow, sun, text } = art;
+const SHOT = 6.5, G = 690, X0 = 150, X1 = 1770, Y0 = 44, Y1 = 800, { animal, arrow, folk, glow, sun, text } = art;
 const pencil = (c, p, w = 3) => line(c, p, w, PENCIL), WOOD = '#a06c44', STONE = '#ddd8cd', range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 // 0 before a, 1 after b, soft in between
 const ease = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -181,9 +182,12 @@ function mat(c, x, y) { seed('filmmat'); shape(c, [[x - 122, y], [x - 122, y], [
 export const FILMED = Object.keys(FILMS);
 // Two lines of about the same length, never a single word below.
 function even(c, str, width, size) { let best = art.wrap(c, str, width, size); const n = best.length; for (let w = width - 40; n > 1; w -= 40) { const l = art.wrap(c, str, w, size); if (l.length > n) break; best = l; } return best; }
-/** words: { name, from, lines: [3 captions] }; age: seconds since the film began */
+/** words: { lang, name, from, lines: [3 captions] }; age: seconds since the film began */
 export function film(c, key, words, age) {
-  const i = Math.min(2, Math.floor(age / SHOT)), t = age - i * SHOT; c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
+  const long = SHOTS[words.lang][key]; let i = 0; while (i < 2 && age >= long[i]) age -= long[i++];
+  // The pictures are drawn for SHOT seconds, and take their time when the narrator does.
+  const t = age / long[i] * SHOT;
+  c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
   const rim = box(X0, Y0, X1 - X0, Y1 - Y0), hole = new Path2D(); rim.forEach(([x, y], j) => (j ? hole.lineTo(x, y) : hole.moveTo(x, y)));
   c.save(); c.clip(hole); FILMS[key][i](c, t);
   const cut = Math.max(0, 1 - t / .35, i < 2 ? (t - SHOT + .25) / .25 : 0); if (cut) { c.fillStyle = `rgba(255,253,247,${cut})`; c.fillRect(0, 0, W, H); }
