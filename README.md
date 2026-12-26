@@ -143,8 +143,8 @@ npm run dist:win   # dist/win/*.exe and *.zip
 | `public/phone.js` | the controller |
 
 The melodies are old hymns, carols and spirituals in the public domain, in our own arrangements; the start screen has its own
-tune. All sounds are made by the game, except one recording, `hallelujah.mp3`. If
-there is a `public/heaven.mp3`, it plays when a story page opens; without it, the game sings by itself.
+tune. All sounds are made by the game, the choir too. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
+play after a mission and when a story page opens.
 
 Everything is drawn in code, as ink on white paper. The art style is inspired by [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase) (MIT). The drawing
 code and characters are Bible Buddies' own.

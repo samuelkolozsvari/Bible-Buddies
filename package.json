@@ -20,7 +20,7 @@
       "main.js",
       "server.js",
       "public/**",
-      "!public/heaven.mp3"
+      "!public/*.mp3"
     ],
     "mac": {
       "category": "public.app-category.games",

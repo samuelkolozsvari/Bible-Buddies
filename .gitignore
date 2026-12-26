@@ -3,4 +3,4 @@ dist/
 .claude/
 .DS_Store
 sfx and music/
-public/heaven.mp3
+public/*.mp3

@@ -1,4 +1,4 @@
-// All sound is made here, live, except two recorded choirs. Two buses, music and sounds, each with its own volume.
+// All sound is made here, live. Recorded choirs play instead of ours if their files are there. Two buses, music and sounds, each with its own volume.
 import { TUNES, read, hz, SCALE } from './tunes.js';
 
 const level = { music: .6, sounds: .8 };
@@ -50,7 +50,10 @@ function sing(midis, vowel, at, len, vol = .1, swell = .05) {
   }
   g.connect(bus.sounds); g.connect(hall);
 }
-// The two recorded choirs.
+// Ha-lle-lu-jah! Once for a mission, twice for the whole journey.
+const HALLELUJAH = [[62, 66, 69], [62, 67, 71], [64, 69, 73], [62, 66, 69, 74]];
+const hallelujah = (up, at) => HALLELUJAH.forEach((n, i) => sing(n.map(m => m + up), 'aeua'[i], at + i * .5, i < 3 ? .42 : 1.9, .24, .06));
+// The recorded choirs: hallelujah.mp3 and heaven.mp3, both optional.
 const clips = {};
 function clip(name, vol, len) {
   const buffer = clips[name]; if (!buffer) return;
@@ -89,8 +92,8 @@ const SOUNDS = {
   lever: () => { tone(200, { to: 120, len: .1, vol: .2, type: 'square', bright: 900 }); run([0, 2, 3, 5], .09, { len: .3, at: .15, type: 'triangle' }); },
   lap: () => { for (const [f, at, len] of [[294, 0, .18], [392, .2, .18], [440, .4, .6]]) tone(f, { len, vol: .1, type: 'sawtooth', bright: 1500, at }); },
   page: () => (clips.heaven ? clip('heaven', .8) : [[62, 66, 69], [67, 71, 74], [69, 74, 78]].forEach((n, i) => sing(n, 'a', i * .55, i < 2 ? .6 : 1.4, .09, .25))),
-  end: () => clip('hallelujah', .8),
-  win: () => clip('hallelujah', .8, 4.4),
+  end: () => { if (clips.hallelujah) clip('hallelujah', .8); else { hallelujah(0, 0); hallelujah(5, 3.8); } },
+  win: () => (clips.hallelujah ? clip('hallelujah', .8, 4.4) : hallelujah(0, 0)),
   lost: () => run([5, 3, 2, 0], .2, { len: .35, type: 'triangle' }),
   wrong: () => { tone(185, { to: 120, len: .3, vol: .12, type: 'square', bright: 900 }); },
   thud: () => { tone(90, { to: 35, len: .4, vol: .4 }); hiss(.2, .12, { from: 300 }); },
