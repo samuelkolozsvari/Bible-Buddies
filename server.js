@@ -8,7 +8,8 @@ import { WebSocketServer } from 'ws';
 import qrcode from 'qrcode-generator';
 
 const PAGES = { '/': 'phone.html', '/host': 'host.html' };
-const FILES = ['phone.js', 'host.js', 'game.js', 'art.js', 'sound.js'];
+const FILES = ['phone.js', 'host.js', 'menu.js', 'game.js', 'kit.js', 'missions.js', 'text.js', 'art.js', 'places.js', 'film.js', 'pen.js', 'heroes.js', 'sound.js', 'tunes.js', 'hallelujah.mp3', 'heaven.mp3', 'hand.ttf'];
+const TYPES = { js: 'text/javascript; charset=utf-8', html: 'text/html; charset=utf-8', mp3: 'audio/mpeg', ttf: 'font/ttf' };
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:";
 const VIRTUAL = /utun|tun|tap|bridge|veth|docker|vmnet|vmware|virtualbox|wsl|tailscale|zerotier|hyper-v|awdl|llw/i;
 
@@ -46,12 +47,12 @@ export function startServer(port = 4747, tries = 20) {
     if (!file) return send(404, 'text/plain', 'Not found');
     try {
       const body = await readFile(fileURLToPath(new URL(`public/${file}`, import.meta.url)));
-      send(200, file.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', body);
+      send(200, TYPES[file.split('.').pop()], body);
     } catch { send(500, 'text/plain', 'Could not read file'); }
   });
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
-  const phones = new Map();
+  const phones = new Map(), owner = new Map();   // phone id -> socket, device address -> phone id
   let host = null;
   const toHost = m => host?.readyState === 1 && host.send(JSON.stringify(m));
 
@@ -63,7 +64,7 @@ export function startServer(port = 4747, tries = 20) {
     let sameSite = !req.headers.origin;
     try { sameSite ||= new URL(req.headers.origin).host === req.headers.host; } catch { /* malformed origin */ }
     if (!sameSite || (asHost ? !isLocal(req) : url.pathname !== '/ws' || !/^[a-z0-9]{8,32}$/.test(id) || (phones.size >= 32 && !phones.has(id)))) return socket.destroy();
-    wss.handleUpgrade(req, socket, head, ws => (asHost ? addHost(ws) : addPhone(ws, id)));
+    wss.handleUpgrade(req, socket, head, ws => (asHost ? addHost(ws) : addPhone(ws, id, isLocal(req) ? null : req.socket.remoteAddress)));
   });
 
   function read(ws, fn) {
@@ -86,7 +87,13 @@ export function startServer(port = 4747, tries = 20) {
     ws.on('close', () => { if (host === ws) host = null; });
   }
 
-  function addPhone(ws, id) {
+  function addPhone(ws, id, ip) {
+    // One device is one player: a second tab or browser on the same phone takes over the hero it already has.
+    // shortcut: two phones behind a repeater that hides their addresses count as one, use a plain access point there.
+    const mine = owner.get(ip), old = phones.get(mine);
+    if (ip && mine && (!old || old.ip === ip)) id = mine;
+    if (ip) owner.set(ip, id);
+    ws.ip = ip;
     phones.get(id)?.close(4000);
     phones.set(id, ws);
     ws._socket.setNoDelay(true);
@@ -95,7 +102,8 @@ export function startServer(port = 4747, tries = 20) {
     toHost({ t: 'join', id });
     read(ws, m => {
       if (m.t === 'in' && Number.isInteger(m.b)) toHost({ t: 'in', id, b: m.b & 15 });
-      else if (m.t === 'start') toHost({ t: 'start', id });
+      else if (m.t === 'ready' || m.t === 'menu') toHost({ t: m.t, id });
+      else if (m.t === 'pick' && (m.d === 1 || m.d === -1)) toHost({ t: 'pick', id, d: m.d });
     });
     ws.on('close', () => {
       if (phones.get(id) !== ws) return;

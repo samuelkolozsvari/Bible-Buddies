@@ -1,19 +1,41 @@
-import { muki, initArt, setBoil, CAST } from './art.js';
+import { hero, CAST } from './heroes.js';
+import { PAPER, YELLOW, GREEN, mix, canvas, seed, shape, box } from './pen.js';
+import { say as words } from './text.js';
 
 const $ = id => document.getElementById(id);
 const c = $('me').getContext('2d');
-initArt();
 
-// One id per tab: a reload or a wifi drop returns to the same Muki.
+// One id per phone: a reload, a wifi drop or a second tab returns to the same hero.
 let id = null;
-try { id = sessionStorage.getItem('muki'); } catch { /* private mode */ }
+try { id = localStorage.getItem('biblebuddies'); } catch { /* private mode */ }
 if (!id) {
   id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
-  try { sessionStorage.setItem('muki', id); } catch { /* private mode */ }
+  try { localStorage.setItem('biblebuddies', id); } catch { /* private mode */ }
 }
 
+// Every button is drawn by hand, for its size: the yellow ones in yellow, the others in the hero's own colour, pale enough for dark letters.
+function dress() {
+  for (const b of document.querySelectorAll('[data-bit], #start')) {
+    const w = b.offsetWidth, h = b.offsetHeight, col = b.id === 'start' && view?.ready ? GREEN : b.id === 'sing' || b.id === 'start' ? YELLOW : view?.who === undefined ? PAPER : mix(CAST[view.who].col, PAPER, .45), key = [w, h, col].join();
+    if (!w || b.dataset.edge === key) continue;
+    b.dataset.edge = key; b.querySelector('.edge')?.remove();
+    const pic = canvas((w + 8) * 2, (h + 8) * 2, k => { k.scale(2, 2); seed('pad' + b.id + b.dataset.bit); shape(k, box(5, 5, w - 2, h - 2), col, { w: 3.4 }); });
+    pic.className = 'edge'; pic.setAttribute('aria-hidden', 'true'); pic.style.width = `${w + 8}px`; pic.style.height = `${h + 8}px`; b.prepend(pic);
+  }
+}
+new ResizeObserver(dress).observe(document.body); document.fonts.ready.then(dress);
+// Changes the words of a button, not its edge.
+const caption = (id, s) => { $(id).querySelector('span').textContent = s; };
 let ws, view = null, bits = 0, retry, sangAt = -9;
-const say = (title, hint = '') => { $('title').textContent = title; $('hint').textContent = hint; $('secret').textContent = ''; $('start').hidden = true; };
+const say = (title, hint = '') => { $('title').textContent = title; $('hint').textContent = hint; $('secret').textContent = ''; $('start').hidden = $('menu').hidden = true; document.querySelectorAll('.pick').forEach(b => { b.hidden = true; }); };
+// The phone speaks whatever language the big screen speaks.
+let lang = navigator.language.startsWith('hu') ? 'hu' : 'en';
+const word = k => words(lang, `phone.${k}`);
+function label() {
+  document.documentElement.lang = lang; caption('jump', word('jump'));
+  for (const [q, k] of [['[data-bit="1"]', 'left'], ['[data-bit="2"]', 'right'], ['[data-d="-1"]', 'prev'], ['[data-d="1"]', 'next'], ['#menu', 'open']]) document.querySelector(q).setAttribute('aria-label', word(k));
+}
+label(); say(word('connecting'));
 const send = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 
 function connect() {
@@ -22,17 +44,21 @@ function connect() {
   mine.onopen = () => send({ t: 'in', b: bits });
   mine.onmessage = e => {
     view = JSON.parse(e.data);
-    if (view.full) return say('The game is full', '8 Mukis are playing already');
-    document.body.style.setProperty('--me', CAST[view.slot].col);
-    say(view.title, view.hint);
+    if (view.lang !== lang) { lang = view.lang; label(); }
+    if (view.full) return say(word('full'), word('full2'));
+    if (view.out) { say(word('out')); caption('start', word('join')); $('start').hidden = false; dress(); return; }
+    const [name, bio] = [0, 1].map(i => words(lang, `heroes.${view.who}.${i}`));
+    say(view.pick ? name : view.title, view.pick ? `${bio}. ${view.hint}` : view.hint);
+    document.querySelectorAll('.pick').forEach(b => { b.hidden = !view.pick; });
+    caption('sing', view.act ?? word('grab'));
     $('secret').textContent = view.secret ?? '';
-    $('start').hidden = !view.start;
+    caption('start', word(view.ready ? 'isready' : 'start')); $('start').hidden = !view.start; $('start').setAttribute('aria-pressed', !!view.ready); $('menu').hidden = !!view.pick; dress();
   };
   mine.onclose = e => {
     if (mine !== ws) return;
     view = null;
-    if (e.code === 4000) return say('Playing in another tab');
-    say('Reconnecting...', 'Stay on the same wifi as the game');
+    if (e.code === 4000) return say(word('tab'));
+    say(word('reconnecting'), word('wifi'));
     retry = setTimeout(connect, 1000);
   };
 }
@@ -57,8 +83,16 @@ addEventListener('pointerdown', e => { fingers.set(e.pointerId, under(e)); updat
 addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) { fingers.set(e.pointerId, under(e)); update(); } });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { fingers.delete(e.pointerId); update(); });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-$('start').addEventListener('click', () => send({ t: 'start' }));
+// Phones zoom in on a quick double tap. Nothing a finger does here may reach the browser, so the small buttons are clicked by hand.
+for (const k of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick']) addEventListener(k, e => e.preventDefault(), { passive: false });
+addEventListener('touchend', e => {
+  e.preventDefault();
+  const { clientX, clientY } = e.changedTouches[0], b = document.elementFromPoint(clientX, clientY)?.closest('button:not([data-bit])');
+  if (b && b.contains(e.target)) b.click();
+}, { passive: false });
+$('start').addEventListener('click', () => send({ t: 'ready' }));
+$('menu').addEventListener('click', () => send({ t: 'menu' }));
+document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => send({ t: 'pick', d: +b.dataset.d })));
 
 // Arrow keys, space and S, for trying the controller in a desktop browser.
 const KEYS = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 4, ' ': 4, s: 8 };
@@ -68,8 +102,7 @@ addEventListener('blur', () => { fingers.clear(); update(); });
 
 setInterval(() => {
   c.clearRect(0, 0, 260, 260);
-  if (view?.slot === undefined) return;
+  if (view?.who === undefined) return;
   const t = performance.now() / 1000;
-  setBoil(t);
-  muki(c, { x: 130, y: 232, slot: view.slot, t, scale: 2.3, face: bits & 1 ? -1 : 1, walk: bits & 3 ? t * 14 : 0, air: !!(bits & 4), sq: bits & 4 ? -.1 : 0, mood: bits & 8 || t - sangAt < .4 ? 'sing' : 'idle' });
+  hero(c, { x: 130, y: 250, who: view.who, t, scale: 2.05, face: bits & 1 ? -1 : 1, walk: bits & 3 ? t * 14 : 0, air: !!(bits & 4), sq: bits & 4 ? -.1 : 0, mood: bits & 8 || t - sangAt < .4 ? 'sing' : 'idle' });
 }, 50);

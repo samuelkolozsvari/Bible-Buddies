@@ -1,24 +1,44 @@
-import { Game, NAMES, W, H, DT, PW, PH, RIGHT, LEFT, MAX, MIN } from './game.js';
+import { Game, MISSIONS, W, H, DT, PW, PH, RIGHT, LEFT, MIN, WON_TIME } from './game.js';
 import * as art from './art.js';
-import { play, unlock } from './sound.js';
+import * as places from './places.js';
+import { film } from './film.js';
+import { play, unlock, volume, duck, music } from './sound.js';
+import { createMenu, nextMission, saved, keep } from './menu.js';
 
+document.fonts.load(`40px ${art.FONT}`).finally(() => menu.draw());   // the buttons fit their words
 const c = document.getElementById('c').getContext('2d', { alpha: false });
-art.initArt();
-const game = globalThis.muki = new Game();
-let info = null, ws = null, online = false, painted = null, back = [], openedAt = null, fx = [];
+const game = globalThis.buddies = new Game();
+let info = null, ws = null, online = false, painted = null, back = null, openedAt = null, fx = [], record = false;
 const seen = new Map();   // phone id -> last view sent
+const out = new Set();    // phones that were removed; they may come back with their own button
 const pose = new Map();   // player id -> drawing state
+
+// ---------- menu ----------
+const menu = createMenu(game, {
+  onSound: play,
+  onChange() {
+    game.lang = document.documentElement.lang = saved.lang;
+    volume('music', (saved.music / 10) ** 1.5 * 1.6); volume('sounds', (saved.sounds / 10) ** 1.5);
+    game.players.forEach(p => { p.bits = p.pressed = 0; });
+  },
+  remove(p) { out.add(p.id); game.remove(p); },
+});
+const go = i => { if (game.start(i)) menu.close(); };
 
 // ---------- network ----------
 function connect() {
   ws = new WebSocket(`ws://${location.host}/ws-host`);
   ws.onopen = () => { online = true; seen.clear(); };
   ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.t === 'join') { game.join(m.id); seen.set(m.id, ''); }
+    const m = JSON.parse(e.data), playing = game.players.some(p => p.id === m.id);
+    if (m.t === 'join') { if (!out.has(m.id)) game.join(m.id); seen.set(m.id, ''); }
     else if (m.t === 'leave') { game.leave(m.id); seen.delete(m.id); }
-    else if (m.t === 'in') game.input(m.id, m.b);
-    else if (m.t === 'start' && game.phase === 'lobby' && game.players.some(p => p.id === m.id)) game.start(0);
+    else if (m.t === 'in') {
+      if (!menu.open) game.input(m.id, m.b);
+    }
+    else if (m.t === 'menu') { if (playing && game.phase !== 'lobby') menu.toggle(); }   // a phone can pause, but the menu is steered here
+    else if (m.t === 'ready') { if (out.delete(m.id)) game.join(m.id); else game.ready(m.id); }
+    else if (m.t === 'pick') game.pick(m.id, m.d);
   };
   ws.onclose = e => {
     online = false;
@@ -27,12 +47,20 @@ function connect() {
   };
 }
 connect();
+function view(id) {
+  if (out.has(id)) return { lang: game.lang, out: true };
+  const v = game.phoneView(id);
+  return menu.open && !v.full ? { lang: v.lang, who: v.who, title: game.say('phone.paused'), hint: game.say('phone.nav'), act: v.act, secret: '' } : v;
+}
+let roster = '';
 setInterval(() => {
+  const now = [game.phase === 'lobby', game.players.map(p => [p.id, p.who, p.gone === null])].join();
+  if (now !== roster) { roster = now; menu.draw(); }
   if (!online) return;
   for (const [id, last] of seen) {
-    if (!game.players.some(p => p.id === id)) game.join(id);   // a waiting phone gets the next free place
-    const m = game.phoneView(id), now = JSON.stringify(m);
-    if (now !== last) { ws.send(JSON.stringify({ id, m })); seen.set(id, now); }
+    if (!out.has(id) && !game.players.some(p => p.id === id)) game.join(id);   // a waiting phone gets the next free place
+    const m = view(id), text = JSON.stringify(m);
+    if (text !== last) { ws.send(JSON.stringify({ id, m })); seen.set(id, text); }
   }
 }, 100);
 async function refresh() { try { info = await (await fetch('/info')).json(); } catch { /* server restarting */ } }
@@ -41,26 +69,40 @@ refresh(); setInterval(() => { if (game.phase === 'lobby') refresh(); }, 4000);
 addEventListener('keydown', e => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   unlock();
-  if (e.key === 'f' || e.key === 'F11') { e.preventDefault(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
-  else if (e.key === 'Enter' && game.phase === 'lobby') game.start(0);
-  else if (e.key === 'r' && game.phase === 'play') game.start(game.index);
-  else if (e.key === 'Escape' && !document.fullscreenElement) game.toLobby();
-  else if (/^[1-6]$/.test(e.key)) game.start(+e.key - 1);
+  const button = document.activeElement?.tagName === 'BUTTON', step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (e.key === 'f' || e.key === 'F11') { e.preventDefault(); menu.fullscreen(); }
+  else if (e.key === 'Escape') { if (menu.page !== 'main') menu.back(); else if (menu.open || game.phase !== 'lobby') menu.toggle(); }
+  else if (step && (menu.open || game.phase === 'lobby')) { e.preventDefault(); menu.move(step); }
+  else if (e.key === 'Enter' && !button) game.phase === 'lobby' ? go(nextMission()) : game.phase === 'film' ? game.next() : game.begin();
+  else if (e.key === 'r' && !menu.open) game.retry();
+  else if (/^[0-9]$/.test(e.key)) go((+e.key + 9) % 10);
 });
 addEventListener('pointerdown', unlock);
 
+// ---------- music ----------
+let quiet = 1;
+function score() {
+  const { phase, L, t } = game, age = t - game.since;
+  if (phase === 'won' || (phase === 'end' && age < 9)) music(null);
+  else music(phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key);
+  const want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' || phase === 'film' ? .5 : 1;
+  if (want !== quiet) duck(quiet = want);
+}
+
 // ---------- effects ----------
+const DUST = '#d9bd95', GOLD = art.YELLOW;
+const BURSTS = {   // event: [how many, colour (none: every hero's, 'who': that hero's), speed]
+  land: [3, DUST, 70], grab: [4, 'who', 130], catch: [14, GOLD, 280], splash: [12, '#a9d0e2', 260], bloom: [12, 'who', 220], home: [12, 'who', 220], join: [12, 'who', 220], bell: [12, 'who', 220], lap: [10, GOLD, 200], thud: [18, DUST, 260],
+  lift: [14, undefined, 260], win: [60, undefined, 620], smash: [12, '#cf7a4c', 260], ouch: [6, GOLD, 200], pick: [6, '#c9c5be', 150], clank: [8, '#d8dce2', 260], bonk: [22, GOLD, 380], spear: [14, DUST, 320], roar: [10, art.RED, 260], lever: [16, GOLD, 260], wrong: [8, art.RED, 180],
+};
 function onEvent(e) {
-  play(e.k, e.slot);
+  play(e.k, e.who);
   if (e.k === 'level') { fx = []; return; }
-  const col = art.CAST[e.slot].col, burst = (n, colour, speed) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, s = speed * (.4 + Math.random()); fx.push({ k: 'dot', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * .5, col: colour ?? art.CAST[i % 8].col, r: 5 + Math.random() * 6, at: game.t, len: .9 }); } };
-  if (e.k === 'sing') { const p = game.crew.find(p => p.slot === e.slot); fx.push({ k: 'ring', p, x: e.x, y: e.y, col, at: game.t, len: .6 }, { k: 'note', x: e.x + 30, y: e.y - 20, vx: 30, vy: -110, col, at: game.t, len: .9 }); }
-  if (e.k === 'land') burst(3, '#cbb596', 70);
-  if (e.k === 'splash') burst(12, '#a9d3df', 260);
-  if (e.k === 'bloom' || e.k === 'home' || e.k === 'join') burst(12, col, 220);
-  if (e.k === 'fly') burst(12, '#ffe07a', 240);
-  if (e.k === 'thud') burst(18, '#cbb596', 260);
-  if (e.k === 'win' || e.k === 'lift') burst(e.k === 'win' ? 60 : 14, undefined, e.k === 'win' ? 620 : 260);
+  if (e.k === 'win') { const { key } = game.L; record = saved.best[key] !== undefined && game.took < saved.best[key]; saved.best[key] = Math.min(game.took, saved.best[key] ?? Infinity); if (!saved.done.includes(key)) saved.done.push(key); keep(); }
+  const col = art.CAST[e.who].col, burst = (x, [n, paint, speed]) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, s = speed * (.4 + Math.random()); fx.push({ k: 'dot', x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - speed * .5, col: paint === 'who' ? col : paint ?? art.CAST[i % art.CAST.length].col, r: 5 + Math.random() * 6, at: game.t, len: .9 }); } };
+  if (e.k === 'sing') { const p = game.crew.find(p => p.who === e.who); fx.push({ k: 'ring', p, x: e.x, y: e.y, col, at: game.t, len: .6 }, { k: 'note', x: e.x + 30, y: e.y - 20, vx: 30, vy: -110, col, at: game.t, len: .9 }); }
+  if (BURSTS[e.k]) burst(e.x, BURSTS[e.k]);
+  if (e.k === 'fall') for (const d of [-300, -100, 100, 300]) burst(e.x + d, [20, DUST, 420]);
 }
 function drawFx(dt) {
   fx = fx.filter(f => game.t - f.at < f.len);
@@ -73,115 +115,188 @@ function drawFx(dt) {
     }
     f.x += f.vx * dt; f.y += f.vy * dt;
     if (f.k === 'note') art.note(c, f.x, f.y, 1.1, f.col, 1 - k);
-    else { f.vy += 700 * dt; c.globalAlpha = 1 - k; c.fillStyle = f.col; c.beginPath(); c.arc(f.x, f.y, f.r * (1 - k * .5), 0, 7); c.fill(); c.globalAlpha = 1; }
+    else { f.vy += 700 * dt; c.globalAlpha = 1 - k; c.fillStyle = f.col; c.beginPath(); c.arc(f.x, f.y, f.r * (1 - k * .5), 0, 7); c.fill(); c.strokeStyle = art.INK; c.lineWidth = 3; c.stroke(); c.globalAlpha = 1; }
   }
 }
 
 // ---------- drawing ----------
 function drawPlayer(p, t, dt) {
+  const { L } = game;
   let q = pose.get(p.id);
-  if (!q) pose.set(p.id, q = { walk: 0, sway: 0, sq: 0 });
+  if (!q) pose.set(p.id, q = { walk: 0, sway: 0, sq: 0, spin: 0 });
   const moving = p.ground && Math.abs(p.vx) > 40;
   q.walk = moving ? q.walk + Math.abs(p.vx) * dt * .055 : 0;
   q.sway += (p.vx / 330 - q.sway) * Math.min(1, dt * 9);
+  q.spin = p.fly ? q.spin + dt * (p.vx < 0 ? -9 : 9) : 0;
   const landed = t - p.landAt;
-  const want = !p.ground ? -Math.min(.16, Math.abs(p.vy) / 4200) : landed < .5 ? .26 * Math.exp(-9 * landed) * Math.cos(22 * landed) : 0;
+  const want = !p.ground && !p.by ? -Math.min(.16, Math.abs(p.vy) / 4200) : landed < .5 ? .26 * Math.exp(-9 * landed) * Math.cos(22 * landed) : 0;
   q.sq += (want - q.sq) * Math.min(1, dt * 30);
-  const cheer = game.phase === 'end' || game.phase === 'won';
-  const mood = t - p.songAt < .45 ? 'sing' : cheer ? 'happy' : p.push && p.bits & (LEFT | RIGHT) ? 'push' : p.vy > 420 ? 'fall' : 'idle';
-  let x = p.x + PW / 2, y = p.y + PH, scale = 1;
-  if (p.home && game.L.goal) {
+  const cheer = game.phase === 'end' || game.phase === 'won' || p.home;
+  const mood = p.fly || p.by ? 'fall' : t < p.stun ? 'stun' : t - p.songAt < .45 ? 'sing' : cheer ? 'happy' : L.holder && L.wonAt === null && [0, 1].some(i => L.holder(i) === p) ? 'sing' : p.push && p.bits & (LEFT | RIGHT) ? 'push' : p.vy > 420 || L.hanging?.has(p.id) ? 'fall' : 'idle';
+  const o = L.ark ?? L.mat, bears = o?.up && Math.abs(p.x + PW / 2 - o.x) < o.half + 170;
+  let x = p.x + PW / 2, y = p.y + PH, scale = L.small === p.id ? .84 : 1.04;
+  if (p.home && L.goal) {
     const k = Math.min(1, (t - p.homeAt) / .45);
     if (k === 1) return;
-    x += (game.L.goal.x + 110 - x) * k; y -= Math.sin(k * Math.PI) * 60; scale = 1 - k * .8;
+    x += (L.goal.x + 110 - x) * k; y -= Math.sin(k * Math.PI) * 60; scale *= 1 - k * .8;
   }
+  if (t - p.dipAt < .7) y += Math.sin((t - p.dipAt) / .7 * Math.PI) * 74;   // under water in the Jordan
   if (p.gone !== null) c.globalAlpha = .45;
-  art.muki(c, { x, y, slot: p.slot, t, face: p.face, walk: q.walk, sway: q.sway, sq: q.sq, air: !p.ground, mood: p.gone !== null ? 'sleep' : mood, scale });
+  if (L.lot === p.id) { art.glow(c, x, y - 42, 130, '217,87,74', .7); art.arrow(c, x, y - 165, 'down', t, art.RED); }
+  art.hero(c, { x, y, who: p.who, t, face: p.face, walk: q.walk, sway: q.sway, sq: q.sq, spin: q.spin, carry: !!p.holds || bears, air: !p.ground && !p.by, mood: p.gone !== null ? 'sleep' : mood, scale });
   c.globalAlpha = 1;
+  if (L.staff?.by === p && L.hold) art.meter(c, x, y - 190, Math.min(1, L.hold / .8), art.YELLOW);
+  if (L.tire?.(p) > .03 && L.wonAt === null) art.meter(c, x, y - 128, 1 - L.tire(p), L.tired.get(p.id).rest ? art.RED : art.YELLOW);
+  if (L.small === p.id && !L.open) art.arrow(c, x, y - 135, 'down', t);
+  if (game.phase === 'lobby') { art.text(c, game.say(`heroes.${p.who}.0`), x, y + 34, 34); if (p.ready) art.text(c, '✓', x, y - 122, 62, '#3f7f46'); }
 }
 
 function drawQR(x, y, size) {
-  const n = info.qr.length, m = size / n, pad = 26;
-  c.fillStyle = art.INK; c.beginPath(); c.roundRect(x - pad - 5, y - pad - 5, size + pad * 2 + 10, size + pad * 2 + 10, 28); c.fill();
-  c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(x - pad, y - pad, size + pad * 2, size + pad * 2, 24); c.fill();
+  const n = info.qr.length, m = size / n;
   c.fillStyle = art.INK;
   info.qr.forEach((row, j) => [...row].forEach((v, i) => { if (v === '1') c.fillRect(x + i * m, y + j * m, m + .5, m + .5); }));
 }
 
-function drawLobby(t) {
-  art.logo(c, 560, 180, 2.1, t);
-  const n = game.players.length;
+function drawLobby() {
+  art.title(c, menu.page === 'main' && !menu.open);
+  const n = game.players.length, says = (s, x, y, size, room, col = art.INK) => art.text(c, s, x, y, art.fit(c, s, size, room), col);
   if (info?.qr) {
-    drawQR(1290, 130, 380);
-    art.text(c, 'Scan to join', 1480, 590, 50);
-    art.text(c, info.urls[0].replace('http://', ''), 1480, 650, 40, '#ffe3a0');
-    if (info.urls[1]) art.text(c, `or ${info.urls[1].replace('http://', '')}`, 1480, 698, 26);
-  } else art.text(c, info ? 'Connect this computer to wifi' : 'Starting...', 1440, 360, 46);
-  art.text(c, 'Same wifi, 2 to 8 players', 560, 520, 44);
-  art.text(c, n < MIN ? `${n} of ${MAX} here` : `${n} of ${MAX} here. Press START on a phone!`, 560, 590, 38, '#ffe3a0');
+    art.qrFrame(c, 1345, 60, 420); drawQR(1391, 106, 328);
+    says(game.say('scan'), 1555, 536, 56, 430);
+    says(info.urls[0].replace('http://', ''), 1555, 598, 46, 480, art.RED);
+    if (info.urls[1]) says(`${game.say('or')} ${info.urls[1].replace('http://', '')}`, 1555, 652, 34, 480);
+  } else says(game.say(info ? 'nowifi' : 'starting'), 1575, 300, 50, 560);
+  says(game.say('tagline'), 670, 246, 42, 800);
+  says(n ? `${game.say('here', { n })}. ${game.say(n < MIN ? 'more' : game.here.every(p => p.ready) ? 'press' : 'getready')}` : game.say('menu.need'), 868, 372, 44, 780, art.RED);
 }
 
+// What lies behind the players in each mission.
+const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+const seaAt = (L, t) => [L.partedAt === null ? 0 : ease((t - L.partedAt) / 1.3), L.closedAt === null ? 0 : ease((t - L.closedAt) / 1.1)];
+const SCENES = {
+  ark(L, t) { art.aboard(c, L, t); },
+  babel(L) { L.mats.forEach(m => art.mat(c, m, L.on(m))); },
+  sea(L, t) {
+    const [open, shut] = seaAt(L, t); art.seaWall(c, L, L.cam, L.cam + W, open * (1 - shut));
+    const gone = 1 - ease((t - L.chaseAt) / 1); if (gone > 0) { c.globalAlpha = gone; art.pillar(c, 66, L.Y, t); c.globalAlpha = 1; }
+    if (L.chase > L.cam - 200) art.chariots(c, L.chase, L.Y, t);
+    if (L.closedAt === null && (L.partedAt === null ? L.staff.by : L.over)) art.arrow(c, L.partedAt === null ? L.A - 70 : L.B + 170, L.Y - 220, 'down', t);
+  },
+  hands(L, t) { const k = Math.max(0, (L.line - L.FROM) / (L.WIN - L.FROM)); art.sun(c, 1480, 230 + k * 330); art.battle(c, L, t); art.moses(c, L, t); if (!L.seat.fixed) art.arrow(c, L.seat.x + 46, L.Y - 110, 'right', t); },
+  jericho(L, t) { c.save(); c.translate(L.GATE - 850, 0); art.wall(c, L, t); c.restore(); },
+  giant(L, t) { L.streams.forEach(x => art.stream(c, x)); art.bag(c, L); art.goliath(c, L, t); },
+  carmel(L, t) {
+    const late = Math.max(0, 1 - L.left / L.TIME); c.fillStyle = `rgba(233,150,76,${late * .28})`; c.fillRect(0, 0, W, H);
+    L.WELLS.forEach(x => art.well(c, x)); art.altar(c, L, t);
+    if (L.stage === 'back') for (const d of [-1, 1]) art.arrow(c, L.X + d * 330, 700, d < 0 ? 'left' : 'right', t, art.RED);
+  },
+  cord(L) { L.links().forEach(([a, b]) => art.rope(c, [a.x + PW / 2, a.y + 50], [b.x + PW / 2, b.y + 50], L.ROPE, a.ground && b.ground ? Math.max(a.y, b.y) + PH : H)); },
+  lions(L, t) { L.lions.forEach(([x, y], i) => art.lion(c, x, y, i, L, t)); },
+  shepherds(L, t) { L.doors.forEach(d => art.house(c, d, t, L.lit(d.x))); },
+  roof(L, t) { art.capernaum(c, L, t); },
+  zacchaeus(L, t) { art.sycamore(c, L); art.procession(c, L, t); },
+  jonah(L, t) { if (L.calmAt) return; art.rain(c, t, .8); if (Math.sin(t * .9) > .97) { c.fillStyle = 'rgba(250,212,90,.35)'; c.fillRect(0, 0, W, H); } },
+  feed(L, t) {
+    const late = Math.max(0, 1 - L.left / L.TIME); c.fillStyle = `rgba(233,150,76,${late * .3})`; c.fillRect(0, 0, W, H);
+    L.seats.forEach(s => art.seat(c, s, t, L.PATIENCE)); art.basket(c, 960, 902);
+  },
+};
+// What stands in front of the players.
+const FRONT = {
+  sea(L, t) { const [open, shut] = seaAt(L, t), calm = L.Y - 18; art.seaFront(c, L, L.cam, L.cam + W, shut ? H + 20 - (H + 20 - L.Y + 210) * shut : calm + (H + 40 - calm) * open); },
+  jericho(L, t) { if (L.lap < L.LAPS || !L.open) art.covenant(c, L.ark); if (L.lap < L.LAPS) art.ends(c, L.ark, t); },
+  roof(L, t) { art.roofs(c, L, t); art.sick(c, L, t); if (L.stage === 'carry') art.ends(c, L.mat, t); if (L.stage === 'dig') art.arrow(c, L.M, L.TOP - 170, 'down', t); },
+};
+// What does not move with the picture.
+const SIGNS = {
+  babel(L, t) { if (!L.open) art.clock(c, W / 2, 196, L.nextAt - t, L.EVERY); },
+  jericho(L) { if (!L.open) art.dots(c, L.LAPS, L.lap, W / 2, 138); },
+  giant(L) { if (!L.sling) art.dots(c, 5, L.bag, W / 2, 138); },
+  carmel(L) { if (L.fireAt === null) art.dots(c, 12, L.stage === 'stones' ? L.stones : L.poured, W / 2, 138); },
+  jonah(L) { if (!L.calmAt) art.dots(c, L.ROUNDS, L.round, W / 2, 138); },
+  well(L) { if (!L.gathered) art.dots(c, 3, L.flocks - 1, W / 2, 138); },
+  grain(L) { art.dots(c, 7, L.lean ? 7 - L.given : L.year - 1, W / 2, 138); },
+  manna(L, t) { art.dots(c, 7, L.day - 1, W / 2, 138); if (L.day === 7) art.clock(c, W / 2, 260, L.REST - L.still, L.REST); else if (L.doneAt === null) art.clock(c, 1790, 190, L.noon - (t - L.dayAt), L.noon); },
+  gideon(L, t) { const k = L.wonAt === null ? 0 : ease((t - L.wonAt) / .8); art.night(c, [[L.X, 850, 190], ...game.crew.map(p => [p.x + 22, p.y + 40, 96]), ...L.watch.map(m => [m.x, 840, 110]), ...L.posts.map(q => [q.x, q.y - 70, 118])], .62 - .4 * k); },
+  naaman(L) { art.dots(c, 7, L.dips, W / 2, 138); },
+  palm(L) { if (!L.walking && L.arrivedAt === null) art.clock(c, W / 2, 196, L.WAIT - L.bare, L.WAIT); },
+  tomb(L) { if (L.far < 1) { art.night(c, [[1560, 820 - L.far * 560, 110]], Math.max(0, .5 - .8 * L.far)); art.dots(c, L.LIVES, L.LIVES - L.falls, W / 2, 138); } },
+  fish(L, t) { const k = L.stage === 'night' ? 1 : 1 - ease((t - L.dawnAt) / 1.5); if (k > 0) art.night(c, game.crew.map(p => [p.x + 22, p.y + 40, 120]), .6 * k); },
+  malta(L, t) { art.rain(c, t, .7); },
+  shepherds(L, t) {
+    const lamp = L.lamp, found = L.foundAt === null ? 0 : ease((t - L.foundAt) / 1.2), at = (x, y, r) => [x - L.cam, y, r];
+    art.night(c, [at(lamp.x + 15, lamp.y + 10, L.LIGHT), ...game.crew.map(p => at(p.x + 22, p.y + 40, 74)), ...L.doors.filter(d => d.openAt !== null).map(d => at(d.x, 810, d.kind === 'baby' ? 150 + 420 * found : 120))], .86 - .5 * found);
+  },
+};
 function drawLevel(t, dt) {
-  const L = game.L;
+  const L = game.L, near = s => s.x + s.w > L.cam - 80 && s.x < L.cam + W + 80;
   if (L.open && openedAt === null) openedAt = t;
-  const since = openedAt === null ? 0 : t - openedAt;
-  if (L.goal) art.stump(c, L.goal, L.open, since, t);
-  for (const b of L.buds ?? []) { if (b.open) b.at ??= t; art.bud(c, b, t - (b.at ?? t), t); }
-  for (const b of L.bells ?? []) art.bell(c, b, t);
-  if (L.bells) L.seq.forEach((_, i) => { c.fillStyle = art.INK; const x = W / 2 + (i - (L.seq.length - 1) / 2) * 52; c.beginPath(); c.arc(x, 210, 20, 0, 7); c.fill(); c.fillStyle = i < L.at ? '#ffd66e' : '#8f86a8'; c.beginPath(); c.arc(x, 210, 14, 0, 7); c.fill(); });
-  if (L.gourd) art.gourd(c, L.gourd, L.open ? L.need : L.pushers, L.open ? 0 : L.need, t);
-  if (L.key === 'moon') {
-    const k = L.notch / L.NOTCHES;
-    L.shown = (L.shown ?? 0) + (k - (L.shown ?? 0)) * Math.min(1, dt * 3);
-    c.fillStyle = `rgba(255,226,170,${L.shown * .22})`; c.fillRect(0, 0, W, H);
-    art.moonFace(c, W / 2, 850 - L.shown * 560, 105, L.shown, t);
-    if (!L.open) for (const s of [0, 1]) {
-      const r = L.last?.team === s && t - L.last.at < .7 ? { ok: L.last.ok, a: 1 - (t - L.last.at) / .7 } : null;
-      art.cue(c, s ? 1620 : 300, 420, 1 - Math.max(0, L.beatAt - t) / L.PERIOD, L.beat % 2 === s && L.beatAt - t < L.PERIOD, s ? '#7fb6da' : '#e6b04c', r);
-    }
-  }
-  L.flies?.forEach(f => { if (!f.got) art.firefly(c, f, t); });
-  if (L.wind) art.wind(c, L.wind, t);
+  if (L.goal) art.goal(c, L.goal, L.open, openedAt === null ? 0 : t - openedAt, t);
+  SCENES[L.key]?.(L, t, dt); places.SCENES[L.key]?.(c, L, t);
+  for (const s of L.solids) if (PARTS.includes(s.kind) && near(s)) { if (s.kind === 'lift') art.hoist(c, s); art.part(c, s, s.fixed || s.y > s.from + 40, L, t); }
+  L.plates?.forEach(q => art.pad(c, q));
 }
+const PARTS = ['stone', 'door', 'lift', 'ferry', 'wagon', 'plank', 'deck', 'boat'];
 
+let words = null, told = '', toldAt = 0;
 function render(dt) {
-  const { L, t } = game;
-  art.setBoil(t);
+  const { L, t, phase } = game, age = t - game.since;
   if (painted !== L) { painted = L; back = art.backdrop(L); openedAt = null; }
-  c.drawImage(back[Math.floor(t * 4) % 3], 0, 0);
-  if (game.phase === 'lobby') drawLobby(t); else drawLevel(t, dt);
-  L.pads?.forEach(s => { if (s.on) art.lily(c, s, L.left, t); });
+  if (phase === 'story') {
+    const { key } = MISSIONS[game.index], m = k => game.say(`m.${key}.${k}`);
+    if (words?.key !== key + game.lang) words = { key: key + game.lang, from: m('from'), name: m('name'), story: m('story'), how: [0, 1].map(i => m(`how.${i}`)), task: game.say('task'), ready: game.say('ready') };
+    art.story(c, words, key, 1 - (1 - Math.min(1, age / .7)) ** 3, game.players, t); return;
+  }
+  if (phase === 'film') {
+    const m = k => game.say(`m.${L.key}.${k}`), id = 'film' + L.key + game.lang;
+    if (words?.key !== id) words = { key: id, name: m('name'), from: m('from'), lines: [0, 1, 2].map(i => m(`film.${i}`)) };
+    film(c, L.key, words, age); return;
+  }
+  // everything of the mission moves with the picture
+  const cam = Math.round(L.cam);
+  c.drawImage(back, cam, 0, W, H, 0, 0, W, H); c.save(); c.translate(-cam, 0);
+  if (phase === 'lobby') drawLobby(); else drawLevel(t, dt);
+  // On Jonah's ship everything rolls with the deck.
   c.save();
-  if (L.raft) {
-    const R = L.raft, x = R.x + R.w / 2;
-    c.translate(x, R.y); c.rotate(R.lean * .07); c.translate(-x, -R.y); art.raft(c, R);
-  }
-  const aboard = p => L.raft && p.x + PW > L.raft.x && p.x < L.raft.x + L.raft.w;
-  game.crew.filter(aboard).forEach(p => drawPlayer(p, t, dt));
+  const rolls = o => L.ship && o.x + o.w > L.ship.x && o.x < L.ship.x + L.ship.w && o.y < L.ship.y + 10;
+  if (L.ship) { const x = W / 2, { y } = L.ship; c.translate(x, y + L.sink * 90); c.rotate(L.ship.lean * .045); c.translate(-x, -y); art.ship(c, L, t); }
+  const all = [...game.crew.map(p => ({ p, x: p.x, y: p.y, w: p.w })), ...(L.things ?? []).map(o => ({ o, x: o.x, y: o.y, w: o.w }))], paint = a => (a.p ? drawPlayer(a.p, t, dt) : art.thing(c, a.o, t));
+  if (L.ship) { all.filter(rolls).forEach(paint); art.shipHull(c, L); }
   c.restore();
-  game.crew.filter(p => !aboard(p)).forEach(p => drawPlayer(p, t, dt));
-  if (L.water) art.water(c, L.water, t);
-  L.pads?.forEach(s => { if (!s.on) art.lily(c, s, 0, t); });
-  drawFx(dt);
-  const age = t - game.since;
-  if (game.phase === 'play' && age < 5) {
-    c.globalAlpha = Math.min(1, age * 3, (5 - age) * 2);
-    art.text(c, `${game.index + 1}. ${L.name}`, W / 2, 300, 92); art.text(c, L.hint, W / 2, 385, 46, '#ffe3a0');
-    c.globalAlpha = 1;
+  all.filter(a => !rolls(a)).forEach(paint);
+  if (L.ship) { const g = L.gulp, k = g ? (t - g.at) / .9 : 1; if (k < 1) art.whale(c, g.x, L.water, k); art.water(c, L.water, t); }
+  FRONT[L.key]?.(L, t); places.FRONT[L.key]?.(c, L, t);
+  if (L.key === 'ark') { if (L.flood < 1085) art.water(c, L.flood, t); art.rain(c, t, Math.min(1, .3 + age / 40)); }
+  drawFx(dt); c.restore();
+  if (L.mood === 'awake' && phase === 'play') { c.fillStyle = 'rgba(217,87,74,.16)'; c.fillRect(0, 0, W, H); }
+  if (phase !== 'lobby') SIGNS[L.key]?.(L, t);
+  if (phase === 'play') {
+    if (told !== game.task) { told = game.task; toldAt = t; }
+    art.banner(c, told, t - toldAt);
+    if (L.blame) art.blame(c, L.blame.who, game.say(`blame.${L.blame.key}`, { who: game.say(`heroes.${L.blame.who}.0`) }), t - L.blame.at);
   }
-  if (game.phase === 'won') art.text(c, 'Hooray!', W / 2, 330 + Math.sin(t * 6) * 10, 130, '#ffe3a0');
-  if (game.phase === 'end') { art.text(c, 'The moon is up!', W / 2, 520, 110, '#ffe3a0'); art.text(c, 'Thank you for singing', W / 2, 620, 52); }
+  const big = (s, y, size, col = art.INK, edge = null) => art.text(c, s, W / 2, y, art.fit(c, s, size, 1700), col, 'center', edge);
+  if (phase === 'won' || phase === 'lost') { c.fillStyle = 'rgba(255,253,247,.84)'; c.fillRect(0, 0, W, H); }
+  if (phase === 'won') {
+    const n = game.took.toFixed(1);
+    art.logo(c, game.say('won').toUpperCase(), W / 2, 210, 200); big(game.say(record ? 'best' : 'time', { n }), 370, 64, record ? art.RED : art.INK);
+    art.prizes(c, game.prizes.map(p => ({ who: p.who, title: game.say(`prize.${p.k}.0`), detail: game.say(`prize.${p.k}.1`, { n: p.n }) })), age, t);
+  }
+  if (phase === 'lost') { big(game.say(`m.${L.key}.lost`), 420, 130, art.RED, art.INK); big(game.say('phone.again'), 550, 70); }
+  if (phase === 'end') { art.card(c, W / 2 - 640, 220, 1280, 290); big(game.say('end'), 325, 120, art.RED); big(game.say('end2'), 435, 60); }
   // iris in and out between levels
-  const shut = game.phase === 'won' ? Math.max(0, age - 2.4) / .6 : game.phase === 'lobby' ? 0 : game.phase === 'play' ? Math.max(0, 1 - age / .5) : 0;
-  if (shut) { c.fillStyle = art.INK; const r = 1110 * (1 - Math.min(1, shut)); c.beginPath(); c.rect(0, 0, W, H); c.moveTo(W / 2 + r, H / 2); c.arc(W / 2, H / 2, r, 0, Math.PI * 2, true); c.fill(); }
-  art.paper(c);
+  const shut = phase === 'won' ? Math.max(0, age - WON_TIME + .6) / .6 : phase === 'play' ? Math.max(0, 1 - age / .5) : 0;
+  if (shut) { c.fillStyle = art.PAPER; const r = 1110 * (1 - Math.min(1, shut)); c.beginPath(); c.rect(0, 0, W, H); c.moveTo(W / 2 + r, H / 2); c.arc(W / 2, H / 2, r, 0, Math.PI * 2, true); c.fill(); if (r > 0) { c.strokeStyle = art.INK; c.lineWidth = 8; c.beginPath(); c.arc(W / 2, H / 2, r, 0, 7); c.stroke(); } }
 }
 
+menu.close();   // puts the saved language and volumes to work
 let last = performance.now(), debt = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; debt += dt;
+  if (menu.open && game.phase !== 'lobby') debt = 0;   // paused
   while (debt >= DT) { game.step(DT); debt -= DT; }
   game.events.splice(0).forEach(onEvent);
+  score();
   render(dt);
   requestAnimationFrame(frame);
 }

@@ -1,9 +1,9 @@
 {
-  "name": "muki",
-  "productName": "Muki",
-  "version": "1.0.0",
-  "description": "Co-op party game for 2-8 players: one big screen, phones are the controllers",
-  "author": "Muki",
+  "name": "bible-buddies",
+  "productName": "Bible Buddies",
+  "version": "4.0.0",
+  "description": "A co-op party game through the Bible for 2-8 players: one big screen, phones are the controllers",
+  "author": "Bible Buddies",
   "private": true,
   "type": "module",
   "main": "main.js",
@@ -15,11 +15,12 @@
     "dist:win": "electron-builder --win -c.directories.output=dist/win"
   },
   "build": {
-    "appId": "game.muki.app",
+    "appId": "game.biblebuddies.app",
     "files": [
       "main.js",
       "server.js",
-      "public/**"
+      "public/**",
+      "!public/heaven.mp3"
     ],
     "mac": {
       "category": "public.app-category.games",
@@ -50,7 +51,8 @@
           ]
         }
       ]
-    }
+    },
+    "artifactName": "Bible-Buddies-${version}-${os}-${arch}.${ext}"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",

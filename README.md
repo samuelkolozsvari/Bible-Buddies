@@ -1,40 +1,118 @@
-# Muki
+<div align="center">
 
-A co-op party game for 2 to 8 players. One computer shows the game, and every phone on the same wifi is a controller.
-Six levels, all of them about doing things together: pushing, singing at the same moment, balancing, and sharing secrets.
+# Bible Buddies
+
+**A co-op party game through the Bible, for 2 to 8 friends. One big screen, and every phone is a controller.**
+
+[![Watch the trailer](docs/poster.jpg)](https://samuelkolozsvari.github.io/Bible-Buddies/)
+
+[**▶ Watch the trailer (1 minute)**](https://samuelkolozsvari.github.io/Bible-Buddies/)
+
+### Download
+
+[**Mac (Apple chip)**](https://github.com/samuelkolozsvari/Bible-Buddies/releases/latest/download/Bible-Buddies-Mac.dmg) &nbsp;·&nbsp; [**Mac (Intel)**](https://github.com/samuelkolozsvari/Bible-Buddies/releases/latest/download/Bible-Buddies-Mac-Intel.dmg) &nbsp;·&nbsp; [**Windows**](https://github.com/samuelkolozsvari/Bible-Buddies/releases/latest/download/Bible-Buddies-Windows.exe)
+
+Free to download. No account, no app on the phones, no internet needed while you play: only the same wifi.
+
+</div>
+
+- **Everybody plays.** Scan the code, pick a hero, press READY. Your phone is the controller.
+- **25 missions from Noah to Paul**, in the order of the Bible, and each needs all of you.
+- **Carry one another. Or throw.** When it goes wrong, the screen says who did it.
+- **A short film after every mission** tells the story behind it, with the chapter to read.
+- **English and Hungarian**, with old hymns as music.
 
 ![Lobby with the QR code that phones scan](docs/lobby.jpg)
 
-| | |
-|---|---|
-| ![Wake the Garden](docs/garden.jpg) | ![The Lazy Gourd](docs/gourd.jpg) |
-| ![Leaf Raft](docs/raft.jpg) | ![Raise the Moon](docs/moon.jpg) |
+| Before: what to do | After: the prizes | Then: the story |
+|---|---|---|
+| ![A story page before a mission](docs/story.jpg) | ![The prizes after a mission](docs/prizes.jpg) | ![A story film](docs/film.jpg) |
 
-<img src="docs/phone.jpg" width="240" alt="The phone controller, showing a secret turn number">
+<img src="docs/phone-pick.jpg" width="240" alt="Choosing Paul on the phone">
 
-## Download
+## The first start
 
-Get it from [Releases](https://github.com/samuelkolozsvari/Muki/releases/latest):
+The installers are not signed with a paid developer certificate, so the system warns once.
 
-- Mac with Apple chip: `Muki-1.0.0-arm64.dmg`
-- Mac with Intel chip: `Muki-1.0.0.dmg`
-- Windows: `Muki.Setup.1.0.0.exe`, or `Muki-1.0.0-win.zip` to run without installing
+- **Mac:** open the `.dmg` and drag Bible Buddies into Applications. Open it, close the warning, then go to
+  System Settings > Privacy & Security and press **Open Anyway**. Apple chip or Intel? See Apple menu > About This Mac.
+- **Windows:** open the `.exe`. If a blue window appears, choose **More info**, then **Run anyway**.
+- If the system asks about incoming connections, allow them: that is how the phones reach the game.
 
-The apps are not signed with a paid developer certificate, so the system warns the first time. On a Mac, allow Muki in
-System Settings > Privacy & Security. On Windows, choose "More info", then "Run anyway".
+## Magyarul
+
+Közös játék a Bibliából, 2-8 barátnak: egy nagy képernyő, és minden telefon egy irányító. Töltsd le fent, nyisd meg a
+számítógépen, olvassátok be a kódot a telefonokkal, válasszatok hőst, és nyomjátok meg a KÉSZ gombot. A menüben a
+Beállítások alatt válaszd a magyar nyelvet. 25 küldetés, és mindegyik után egy rövid film elmeséli a történetet.
+
+## Missions
+
+| | | |
+|---|---|---|
+| ![Two by Two](docs/ark.jpg)<br>Two by Two | ![The Tower of Babel](docs/babel.jpg)<br>The Tower of Babel | ![The Stone on the Well](docs/well.jpg)<br>The Stone on the Well |
+| ![Seven Good Years](docs/grain.jpg)<br>Seven Good Years | ![Through the Sea](docs/sea.jpg)<br>Through the Sea | ![Bread from Heaven](docs/manna.jpg)<br>Bread from Heaven |
+| ![The Hands of Moses](docs/hands.jpg)<br>The Hands of Moses | ![The Walls of Jericho](docs/jericho.jpg)<br>The Walls of Jericho | ![Torches in the Jars](docs/gideon.jpg)<br>Torches in the Jars |
+| ![David and Goliath](docs/giant.jpg)<br>David and Goliath | ![A Cord of Three Strands](docs/cord.jpg)<br>A Cord of Three Strands | ![Fire on Mount Carmel](docs/carmel.jpg)<br>Fire on Mount Carmel |
+| ![Seven Times in the Jordan](docs/naaman.jpg)<br>Seven Times in the Jordan | ![Man Overboard](docs/jonah.jpg)<br>Man Overboard | ![The Lions' Den](docs/lions.jpg)<br>The Lions' Den |
+| ![The Walls of Jerusalem](docs/wall.jpg)<br>The Walls of Jerusalem | ![To Bethlehem!](docs/shepherds.jpg)<br>To Bethlehem! | ![Through the Roof](docs/roof.jpg)<br>Through the Roof |
+| ![Five Thousand for Dinner](docs/feed.jpg)<br>Five Thousand for Dinner | ![The Lost Sheep](docs/sheep.jpg)<br>The Lost Sheep | ![Up in the Sycamore](docs/zacchaeus.jpg)<br>Up in the Sycamore |
+| ![Hosanna!](docs/palm.jpg)<br>Hosanna! | ![The Race to the Tomb](docs/tomb.jpg)<br>The Race to the Tomb | ![One Hundred and Fifty-Three](docs/fish.jpg)<br>One Hundred and Fifty-Three |
+| ![Shipwreck at Malta](docs/malta.jpg)<br>Shipwreck at Malta |  |  |
+
+| | From | Together you | Music |
+|---|---|---|---|
+| Two by Two | Genesis 6-9 | throw the animals into the ark in pairs, up to ten kinds; one without its partner jumps out again | When the Saints Go Marching In |
+| The Tower of Babel | Genesis 11 | get every hero onto their own mat while the phones trade heroes every ten seconds | Joyful, Joyful (Beethoven) |
+| The Stone on the Well | Genesis 29 | gather the flocks, then roll the great stone off the well | The God of Abraham Praise (Leoni) |
+| Seven Good Years | Genesis 41 | catch the harvest on a cart that drives where you all lean, then share it out in the hungry years | Now Thank We All Our God |
+| Through the Sea | Exodus 14 | bring the staff across the sea floor with the chariots behind you, and raise it again on the far shore | Go Down, Moses |
+| Bread from Heaven | Exodus 16 | gather one manna each before the sun is high, twice as much on day six, and rest on day seven | Guide Me, O Thou Great Redeemer (Cwm Rhondda) |
+| The Hands of Moses | Exodus 17 | hold up both his hands and take turns, while the rest push in the valley | Battle Hymn of the Republic |
+| The Walls of Jericho | Joshua 6 | carry the ark of the covenant seven rounds without a word, then shout at once | Joshua Fit the Battle of Jericho |
+| Torches in the Jars | Judges 7 | sneak around the camp at night with a lit jar each, then break them all at once | How Firm a Foundation |
+| David and Goliath | 1 Samuel 17 | find five smooth stones, lure the giant into a blow, and hit his forehead while the shield is down | A Mighty Fortress (Luther) |
+| A Cord of Three Strands | Ecclesiastes 4 | cross canyons, a raft, a gate and a lift, all tied together | Come, Thou Fount (Nettleton) |
+| Fire on Mount Carmel | 1 Kings 18 | build an altar of twelve stones and soak it with twelve jars of water | Holy, Holy, Holy (Dykes) |
+| Seven Times in the Jordan | 2 Kings 5 | dip down seven times, all at the same moment | Whiter Than Snow |
+| Man Overboard | Jonah 1-3 | throw the cargo off a rolling ship, then whoever the lot falls on | Michael, Row the Boat Ashore |
+| The Lions' Den | Daniel 6 | walk and push stones while the lions sleep, and freeze when they look | Abide with Me |
+| The Walls of Jerusalem | Nehemiah 2-6 | push great stones into the gaps in the wall and hold the gates for one another | Simple Gifts (Brackett) |
+| To Bethlehem! | Luke 2 | find the way in the dark with one lamp, and knock at doors until the manger is found | O Come, All Ye Faithful |
+| Through the Roof | Mark 2 | carry a man on his mat up the stairs, open the roof and let him down level | What a Friend We Have in Jesus |
+| Five Thousand for Dinner | John 6 | throw bread and fish to whoever asks; the wrong food comes flying back | Old Hundredth (Doxology) |
+| The Lost Sheep | Luke 15 | find it, carry it over canyons and through gates, and bring it home | Savior, Like a Shepherd Lead Us (Bradbury) |
+| Up in the Sycamore | Luke 19 | outrun the crowd and throw Zacchaeus up into the tree | Jesus Loves Me (Bradbury) |
+| Hosanna! | Luke 19, Matthew 21 | keep the road in front of the donkey covered with cloaks and branches | All Glory, Laud and Honor |
+| The Race to the Tomb | John 20 | run and jump at dawn without leaving anyone behind | Christ the Lord Is Risen Today (Easter Hymn) |
+| One Hundred and Fifty-Three | John 21 | cast the net on the right side, then pull it in together, in time with the waves | To God Be the Glory |
+| Shipwreck at Malta | Acts 27 | leave the breaking ship on planks and a raft until everyone is on land | Eternal Father, Strong to Save (Melita) |
+
+When something goes wrong, the screen says who did it. After every mission there is a time to beat, up to three prizes, and a film of twenty seconds; JUMP on
+every phone, or `Enter`, skips it.
+
+Heroes: Noah, Moses, Miriam, David, Esther, Samson, Ruth, Daniel, Mary, Joseph, Deborah, Jonah, Jesus and Paul. The story text is
+retold in our own words, not quoted from a Bible translation, and simplified to fit a game.
 
 ## Play
 
-1. Open Muki on the computer (macOS or Windows). If the system asks about incoming connections, allow them.
+1. Open Bible Buddies on the computer (macOS or Windows). If the system asks about incoming connections, allow them.
 2. Scan the QR code with each phone, or type the address under it into the phone's browser.
-3. With 2 or more players in, press START on any phone.
+3. Pick a hero with the arrows and press READY. With 2 or more players in, press PLAY on the computer; phones cannot start the game.
 
-Phones have left, right, JUMP and SING. You can stand on each other's heads.
+One phone is one player: a second tab on the same phone takes over the hero it already has.
 
-Keys on the computer: `Enter` start, `1`-`6` pick a level, `R` restart the level, `Esc` lobby, `F` full screen.
+Phones have left, right, JUMP and the yellow button: GRAB, then THROW. Running throws far, standing still throws high. Whoever
+is carried can JUMP off. In Jericho the same button is your voice, and on the roof it lets down the rope. You can stand on each other's heads. The banner at the top of the screen always says what to do next.
+
+The menu has missions, players (remove a phone that wandered off), language, music and sound volume, and full screen. During
+a mission, `Esc` or the ☰ button on any phone pauses the game and opens it; it is steered on the computer. Finished missions get a
+tick, and Play continues at the first one without.
+
+Keys on the computer: `Enter` start, or skip a story page or film, `1`-`9` and `0` pick one of the first ten missions, `R` restart it, `Esc` menu, `F`
+full screen.
 
 If phones cannot open the page: check that they are on the same wifi (not a guest network, which often blocks devices
-from reaching each other) and that the firewall allows Muki on private networks.
+from reaching each other) and that the firewall allows Bible Buddies on private networks.
 
 ## Develop
 
@@ -42,7 +120,7 @@ from reaching each other) and that the firewall allows Muki on private networks.
 npm install
 npm start          # the desktop app
 npm run server     # without Electron: big screen at http://localhost:4747/host
-npm test           # bots finish every level with 2 to 8 players
+npm test           # bots finish every mission with 2 to 8 players
 npm run dist:mac   # dist/mac/*.dmg
 npm run dist:win   # dist/win/*.exe and *.zip
 ```
@@ -50,10 +128,23 @@ npm run dist:win   # dist/win/*.exe and *.zip
 | file | what it does |
 |---|---|
 | `server.js` | web pages, QR code, relays phone input to the big screen |
-| `public/game.js` | movement and levels, no drawing |
-| `public/art.js` | everything painted |
+| `public/game.js` | players, movement and the order of play, no drawing |
+| `public/missions.js` | the twenty-five missions |
+| `public/kit.js` | what missions are built from: ground, stones, gates, lifts, rafts and things to carry |
+| `public/text.js` | every word, in English and Hungarian |
+| `public/menu.js` | the menu on the big screen |
+| `public/tunes.js`, `public/sound.js` | the music as notes, and everything you hear |
+| `public/pen.js` | the shaky ink line and the colours everything is drawn with |
+| `public/heroes.js` | the heroes |
+| `public/art.js`, `public/places.js` | everything else painted |
+| `public/film.js` | the story films after the missions |
+| `public/hand.ttf`, `build/font.js` | our own hand lettering, and the script that makes it |
 | `public/host.js` | the big screen |
 | `public/phone.js` | the controller |
 
-The art style is inspired by [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase) (MIT). The drawing
-code and characters are Muki's own.
+The melodies are old hymns, carols and spirituals in the public domain, in our own arrangements; the start screen has its own
+tune. All sounds are made by the game, except one recording, `hallelujah.mp3`. If
+there is a `public/heaven.mp3`, it plays when a story page opens; without it, the game sings by itself.
+
+Everything is drawn in code, as ink on white paper. The art style is inspired by [ClaudeAnimationBase](https://github.com/JohnHeibel/ClaudeAnimationBase) (MIT). The drawing
+code and characters are Bible Buddies' own.
