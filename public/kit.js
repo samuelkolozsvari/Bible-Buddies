@@ -31,7 +31,10 @@ export function roam(g, o) {
 
 // ---------- moving parts ----------
 // `need` says how many people it takes: a number, or a function of how many play.
-export const all = n => n, half = n => Math.ceil(n / 2);
+// With four or more, a big stone does without the slowest; a gate needs a third of the team, so that nobody just stands about.
+export const all = n => n, half = n => Math.ceil(n / 2), most = n => (n < 4 ? n : Math.ceil(n * .75)), third = n => Math.ceil(n / 3);
+// The balance of a mission: one value for 2 players, another for 8, and evenly in between.
+export const grow = (g, two, eight) => two + (eight - two) * clamp((g.crew.length - 2) / 6, 0, 1);
 export const stone = (x, y, w, h, need = half) => solid('stone', x, y - h, w, h, { need, from: y - h, vy: 0, n: 0, want: 1 });
 export const door = (x, y, h, open) => solid('door', x, y - h, 40, h, { open, up: 0 });
 export const lift = (x, lo, hi, w, need = all) => ({ ...shelf(x, lo, w), kind: 'lift', lo, hi, need, n: 0, want: 1, going: false });

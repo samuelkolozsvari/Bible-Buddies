@@ -143,11 +143,14 @@ export class Game {
     if (o.id) this.stack(o);
   }
 
-  load({ key, make }, phase, index, again = false) {
-    this.players.forEach(p => { p.crew = true; p.pressed = p.bits = 0; p.holds = p.by = null; if (!again) p.stats = {}; });   // the prizes count every try
-    Object.assign(this, { phase, index, since: this.t });
-    this.L = make(this); this.L.key = key; this.L.cam = 0;
-    this.crew.forEach((p, i) => this.reset(p, this.L.spawn(i)));
+  // Long missions have a halfway point: whoever falls after it takes the team back there, not to the start.
+  mark(part = 1) { if (part > this.half) { Object.assign(this, { half: part, markAt: this.t, upTo: this.spent + this.t - this.since }); this.emit('half'); } }
+
+  load({ key, make }, phase, index, half = -1) {
+    this.players.forEach(p => { p.crew = true; p.pressed = p.bits = 0; p.holds = p.by = null; if (half < 0) p.stats = {}; });   // the prizes count every try
+    Object.assign(this, { phase, index, since: this.t, half: Math.max(0, half), markAt: -9 }); this.spent = half < 1 ? 0 : this.upTo;
+    this.L = make(this, this.half); this.L.key = key; this.L.cam = 0;
+    this.crew.forEach((p, i) => this.reset(p, this.L.spawn(i))); this.follow(0, true);
     this.emit('level');
   }
 
@@ -173,7 +176,7 @@ export class Game {
 
   begin() { if (this.phase === 'story') this.load(MISSIONS[this.index], 'play', this.index); }
 
-  retry() { if (this.index >= 0 && this.phase !== 'story') this.load(MISSIONS[this.index], 'play', this.index, true); }
+  retry(half = 0) { if (this.index >= 0 && this.phase !== 'story') this.load(MISSIONS[this.index], 'play', this.index, half); }
 
   // After the film: the next mission, or the end of the journey.
   next() { if (this.phase === 'film') MISSIONS[this.index + 1] && this.here.length >= MIN ? this.start(this.index + 1) : this.finish(); }
@@ -221,7 +224,7 @@ export class Game {
       return;
     }
     if (this.phase === 'end' && age > 20) return this.toLobby();
-    if (this.phase === 'lost') { if (age > 2.6) this.retry(); return; }
+    if (this.phase === 'lost') { if (age > 2.6) this.retry(this.half); return; }
 
     if (this.phase !== 'won') { L.step?.(dt); if (this.phase === 'play') run(this, dt); }
     this.follow(dt);
@@ -256,7 +259,7 @@ export class Game {
         }
       }
     }
-    if (crew.every(p => p.home)) { this.took = this.t - this.since; this.prizes = this.judge(); this.phase = 'won'; this.since = this.t; this.emit('win'); }
+    if (crew.every(p => p.home)) { this.took = this.spent + this.t - this.since; this.prizes = this.judge(); this.phase = 'won'; this.since = this.t; this.emit('win'); }
   }
 
   // Long missions scroll: the picture stays with the middle of the team, and nobody can walk out of it.
@@ -366,7 +369,7 @@ export class Game {
   get task() { const [key, vars] = this.L.task(); return this.say(`m.${this.L.key}.${key}`, vars); }
 
   // The yellow button says what it would do.
-  act(p) { return this.say(this.L.yell ? `m.${this.L.key}.act` : p.holds && !this.L.body ? 'phone.throw' : 'phone.grab'); }
+  act(p) { return this.say(this.L.yell ? `m.${this.L.key}.${this.L.verb ?? 'act'}` : p.holds && !this.L.body ? 'phone.throw' : 'phone.grab'); }
 
   // What a phone should show. The big screen never sees `secret`.
   phoneView(id) {
@@ -379,7 +382,7 @@ export class Game {
     if (this.phase === 'film') return { ...me, title, hint: p.ready ? ph('skips', { n: this.here.filter(p => p.ready).length, of: this.here.length }) : ph('watch'), start: true, skip: true, ready: p.ready };
     if (!p.crew) return { ...me, title: ph('hold'), hint: ph('later') };
     if (this.phase === 'won') return { ...me, title: this.say('won'), hint: '' };
-    if (this.phase === 'lost') return { ...me, title: ph('again'), hint: this.why };
+    if (this.phase === 'lost') return { ...me, title: ph('again'), hint: this.half ? `${this.why} ${this.say('fromhalf')}` : this.why };
     if (this.phase === 'end') return { ...me, title: this.say('end'), hint: ph('fire') };
     const secret = this.L.secret?.(p);
     return { ...me, title, hint: this.task, act: this.act(p), secret: p.by ? ph('carried', { who: this.say(`heroes.${p.by.who}.0`) }) : secret ? this.say(`${m}.${secret[0]}`, secret[1]) : '' };

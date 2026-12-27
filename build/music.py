@@ -1,113 +1,53 @@
-# Plays the hymns of public/tunes.js slowly on recorded instruments, with a choir: public/music/<mission>.mp3
-# python build/music.py <folder with the recordings> [folder for the music] [missions...]   Needs numpy, scipy, soundfile, node and ffmpeg.
-# The folder has one folder per instrument, with .wav files that have the note in their name. Where they come from:
-#   choir: Sonatina Symphonic Orchestra (CC Sampling Plus 1.0), github.com/peastman/sso, Samples/Chorus
-#   cello, violins, violas, violin, flute, oboe, clarinet, horn: VSCO 2 Community Edition (CC0), github.com/sgossner/VSCO-2-CE
-#   harp, folkharp, psaltery, recorder, piano: Versilian Community Sample Library (CC0), github.com/sgossner/VCSL
-import glob, json, os, re, subprocess, sys
-import numpy as np, soundfile as sf
-from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
+# Gets the music and the nature sounds ready: cut to length, equally loud, with an end that fades into the next round.
+# python build/music.py <folder with the downloads> [folder for the result]   Needs numpy and ffmpeg.
+# Every piece and who made it is listed in the README ("Credits"). The files keep the names they have on the pages of their makers.
+import os, subprocess, sys
+import numpy as np
 
-ROOT, SAMPLES = os.path.dirname(os.path.dirname(os.path.abspath(__file__))), sys.argv[1]
-OUT, ONLY, SR = (sys.argv[2:3] or [f'{ROOT}/public/music'])[0], sys.argv[3:], 44100
-# mission: beats a minute, steps up or down, first and second voice of the melody, what is plucked under it, who holds the chords
-SOUND = {
-    'lobby': (76, 0, 'folkharp', 'recorder', 'harp', 'choir'), 'ark': (84, 2, 'flute', 'clarinet', 'harp', 'choir'), 'babel': (76, -3, 'oboe', 'horn', 'folkharp', 'strings'),
-    'well': (66, -2, 'recorder', 'violin', 'folkharp', 'strings'), 'grain': (74, 3, 'folkharp', 'cello', 'harp', 'strings'), 'sea': (62, -2, 'cello', 'men', 'harp', 'men'),
-    'manna': (68, 4, 'flute', 'women', 'harp', 'choir'), 'hands': (64, -5, 'horn', 'cello', 'folkharp', 'choir'), 'jericho': (60, -3, 'clarinet', 'men', 'psaltery', 'men'),
-    'gideon': (72, -4, 'psaltery', 'clarinet', 'folkharp', 'men'), 'giant': (74, -2, 'horn', 'oboe', 'folkharp', 'strings'), 'cord': (82, 5, 'violin', 'cello', 'folkharp', 'strings'),
-    'carmel': (66, -2, 'women', 'horn', 'harp', 'choir'), 'naaman': (76, 1, 'piano', 'flute', 'piano', 'strings'), 'jonah': (72, -5, 'recorder', 'cello', 'piano', 'men'),
-    'lions': (60, 3, 'choir', 'cello', 'harp', 'choir'), 'wall': (72, 0, 'clarinet', 'folkharp', 'folkharp', 'strings'), 'shepherds': (72, -2, 'recorder', 'women', 'harp', 'choir'),
-    'roof': (66, -5, 'piano', 'clarinet', 'piano', 'strings'), 'feed': (74, 0, 'folkharp', 'flute', 'folkharp', 'choir'), 'sheep': (68, 2, 'recorder', 'violin', 'folkharp', 'strings'),
-    'zacchaeus': (76, -3, 'flute', 'oboe', 'piano', 'strings'), 'palm': (78, 0, 'psaltery', 'women', 'folkharp', 'choir'), 'tomb': (74, 2, 'violin', 'horn', 'harp', 'strings'),
-    'fish': (88, 1, 'oboe', 'flute', 'harp', 'choir'), 'malta': (64, -3, 'men', 'cello', 'harp', 'men'), 'end': (72, 0, 'violin', 'women', 'harp', 'choir'),
+ROOT, SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__))), sys.argv[1]
+OUT, LONG, RING, SR = (sys.argv[2:3] or [f'{ROOT}/public'])[0], 120, 7, 44100   # RING: the same as in public/sound.js
+MUSIC = {
+    'lobby': 'WalkInTheParkFull', 'ark': 'PennyWhistle', 'babel': 'GreekDance', 'well': 'Roe', 'grain': 'FolkBed', 'sea': 'LordoftheLand', 'manna': 'Crow', 'hands': 'Minstrel',
+    'jericho': 'HappyStrummin', 'gideon': 'Bindweed', 'giant': 'PippintheHunchback', 'cord': 'OpenRoad', 'carmel': 'Thorn', 'naaman': 'RunningWatersFull', 'jonah': 'SailorsLament',
+    'lions': 'Snail', 'wall': 'MasteroftheFeast', 'shepherds': 'Noel', 'roof': 'RedwoodTrail', 'feed': 'TravelLight', 'sheep': 'Lullaby', 'zacchaeus': 'AcousticShuffle',
+    'palm': 'ThatchedVillagers', 'tomb': 'RiverMeditation', 'fish': 'Mist', 'malta': 'ColdMorning', 'end': 'AmazingGrace',
 }
-# loudness, how it starts and ends (seconds), left or right, the highest and lowest note that sounds well
-PLAYER = {'choir': (.8, .25, .7, 0, 48, 84), 'women': (.95, .12, .5, .1, 68, 84), 'men': (.95, .14, .6, -.1, 43, 64), 'violins': (.6, .3, .8, -.4, 55, 86), 'violas': (.6, .3, .8, .3, 48, 77), 'cello': (.9, .1, .5, .25, 36, 65),
-          'violin': (.7, .1, .4, -.2, 57, 88), 'flute': (.75, .05, .3, .15, 60, 89), 'oboe': (.55, .05, .3, -.15, 60, 84), 'clarinet': (.7, .05, .3, .1, 52, 82), 'horn': (.7, .08, .4, -.2, 43, 69), 'recorder': (.6, .04, .25, .1, 60, 79),
-          'harp': (.8, 0, 1.6, -.25, 30, 96), 'folkharp': (.8, 0, 1.6, .2, 36, 88), 'psaltery': (.8, .06, .7, .2, 64, 88), 'piano': (.8, 0, .7, 0, 30, 96)}
-STEP = {'c': 0, 'd': 2, 'e': 4, 'f': 5, 'g': 7, 'a': 9, 'b': 11}
 
-def pitch(x):   # the note that is heard, in half steps; the libraries count their octaves differently
-    x = x[int(.35 * SR):int(.35 * SR) + 16384]; x = x - x.mean(); n = 1 << 16
-    r = np.fft.irfft(np.abs(np.fft.rfft(x * np.hanning(len(x)), n)) ** 2)[:SR // 30]; w = np.fft.irfft(np.abs(np.fft.rfft(np.hanning(len(x)), n)) ** 2)[:SR // 30]
-    r = r / np.maximum(w, w[0] * .05); lo = SR // 2200; first = lo + int(np.argmax(r[lo:] < 0)); top = r[first:].max()
-    k = first + int(np.argmax(r[first:] > .88 * top)); k += int(np.argmax(r[k:k + 12]))
-    a, b, c = r[k - 1:k + 2]; return 69 + 12 * np.log2(SR / (k + (a - c) / (2 * (a - 2 * b + c) + 1e-12)) / 440)
+def ffmpeg(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
+def seconds(f): return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], check=True, capture_output=True, text=True).stdout)
+def song(key, name):
+    f = f'{SRC}/{name}.mp3'; end = min(LONG, seconds(f))
+    # the quiet passages come up a little, or nobody hears them in a room full of players
+    ffmpeg('-i', f, '-t', str(end), '-af', f'dynaudnorm=f=700:g=31:m=5:p=.7,loudnorm=I=-19:TP=-2:LRA=9,afade=t=out:st={end - RING}:d={RING}', '-ar', str(SR), '-b:a', '112k', '-map_metadata', '-1', '-map', 'a', f'{OUT}/music/{key}.mp3')
 
-kits = {}
-def kit(name):
-    if name in kits: return kits[name]
-    folder = 'choir' if name in ('women', 'men') else name; kits[name] = {}
-    for f in sorted(glob.glob(f'{SAMPLES}/{folder}/*.wav')):
-        b = os.path.basename(f)[:-4].lower()
-        if name == 'women' and 'female' not in b or name == 'men' and 'female' in b: continue
-        m = re.search(r'(?:^|[_-])([a-g])(#?)(\d)(?:_|$)', b)
-        x, rate = sf.read(f, always_2d=True); x = x if rate == SR else resample_poly(x, SR // 100, rate // 100, axis=0)
-        mono = x.mean(1); loud = np.abs(mono) > .02 * np.abs(mono).max(); start = max(0, int(np.argmax(loud)) - 200); x, mono = x[start:], mono[start:]
-        named = STEP[m[1]] + bool(m[2]) + 12 * (int(m[3]) + 1); heard = pitch(mono); note = min((named + 12 * k for k in (-1, 0, 1, 2)), key=lambda n: abs(n - heard))
-        if name == 'piano': note = named + 12   # its highest notes are too short to be heard rightly
-        off = heard - note if abs(heard - note) < .6 else 0   # a little out of tune: put right
-        body = mono[int(.2 * SR):int(2.2 * SR)] if PLAYER[name][1] else mono[:int(.6 * SR)]; x = x[:, :2] if x.shape[1] > 1 else np.repeat(x, 2, 1)
-        if note not in kits[name]: kits[name][note] = (x / (np.sqrt(np.mean(body ** 2)) + 1e-9) * .1, off, abs(heard - note))
-    return kits[name]
+def save(y, *how): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', *how], input=(y / np.abs(y).max() * .8).astype(np.float32).tobytes(), check=True)
+def load(name, rate=1):   # mono, any length; a rate below 1 is slower and deeper
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{SRC}/{name}', '-ac', '1', '-ar', str(int(SR / rate)), '-f', 'f32le', '-'], check=True, capture_output=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(float); return x / np.sqrt(np.mean(x ** 2))
+def low(x, hz): f = np.fft.rfft(x); return np.fft.irfft(f / (1 + (np.fft.rfftfreq(len(x), 1 / SR) / hz) ** 4), len(x))
+def bed(x, n):   # as long as it takes, one round melting into the next
+    k = min(2 * SR, len(x) // 4); ramp = np.linspace(0, 1, k); y = np.zeros(n + len(x)); at = 0
+    while at < n: z = x.copy(); z[:k] *= np.sqrt(ramp); z[-k:] *= np.sqrt(ramp[::-1]); y[at:at + len(z)] += z; at += len(x) - k
+    return y[:n]
+def now(y, x, at, vol): a = int(at * SR); x = x[:len(y) - a]; y[a:a + len(x)] += x * vol
+def nature():
+    n = 60 * SR; wind, crickets, birds, baa, breath = load('park_ambience_wind.wav'), load('crickets_1.mp3'), load('birds-isaiah658_0.ogg'), load('sheep_baa.flac'), low(load('breathing_tired.wav', .45), 700)
+    den = low(bed(wind, n), 260); den *= .35 / np.sqrt(np.mean(den ** 2))
+    for i in range(9): now(den, breath, 1 + i * 6.4, 1.1)
+    hills = low(bed(wind, n), 900) * .7 + bed(crickets, n) * .22
+    for at, vol in [(9, .3), (10.3, .2), (27, .24), (44, .32), (45.6, .18)]: now(hills, low(baa, 2500), at, vol)
+    for key, y in {'quietday': bed(wind, n) * .7 + bed(birds, n) * .6, 'quietnight': bed(crickets, n) + low(bed(wind, n), 500) * .4, 'quiethills': hills, 'quietden': den}.items():
+        save(y, '-af', f'loudnorm=I=-26:TP=-3:LRA=9,afade=t=in:d=3,afade=t=out:st={60 - RING}:d={RING}', '-ar', str(SR), '-b:a', '96k', f'{OUT}/music/{key}.mp3')
 
-def note(mix, name, midi, at, length, vol=1.0):
-    gain, attack, release, pan, low, high = PLAYER[name]
-    while midi < low: midi += 12
-    while midi > high: midi -= 12
-    k = kit(name); base = min(k, key=lambda n: abs(n - midi)); x, off, _ = k[base]; ratio = 2 ** ((midi - base - off) / 12)
-    n = min(int((length + release) * SR), int((len(x) - 2) / ratio)); p = np.arange(n) * ratio; i = p.astype(int); w = (p - i)[:, None]; y = x[i] * (1 - w) + x[i + 1] * w
-    env = np.ones(n); a, r = max(int(attack * SR), 40), min(int(release * SR), n)
-    env[:a] = np.linspace(0, 1, a)[:n] ** 1.4 if a <= n else 1; env[n - r:] *= np.linspace(1, 0, r) ** 1.6
-    s = int(at * SR); y = y * env[:, None] * gain * vol * np.array([1 - max(0, pan), 1 + min(0, pan)]); e = min(len(mix), s + n); mix[s:e] += y[:e - s]
+def horn():   # a ram's horn has two notes, a fifth apart, and a rough edge: tekiah, one long call
+    x, i = load('horn.wav'), 0; out = []
+    for k in range(int(2.3 * SR)):   # the pitch slides up from the first note to the second
+        t = k / SR; i += 1 if t < .32 else 1 + .5 * min(1, (t - .32) / .09); j = int(i); out.append(x[j] + (x[j + 1] - x[j]) * (i - j))
+    y = np.tanh(np.array(out) * .9); y *= np.minimum(1, np.arange(len(y)) / (.03 * SR)) * np.minimum(1, np.arange(len(y))[::-1] / (.35 * SR))
+    save(y, '-af', 'highpass=f=220,equalizer=f=1500:t=q:w=1:g=5', '-b:a', '112k', f'{OUT}/sfx/horn.mp3')
 
-def hall(seconds=3.4):
-    g = np.random.default_rng(7); n = int(seconds * SR); t = np.arange(n) / SR; x = g.standard_normal((n, 2)) * np.exp(-t * 6.9 / seconds)[:, None]
-    x = sosfilt(butter(2, [160, 4200], 'band', fs=SR, output='sos'), x, axis=0); x = np.vstack([np.zeros((int(.025 * SR), 2)), x]); return x / np.sqrt((x ** 2).sum(0))
-
-def play(key, tune):
-    bpm, up, first, second, pluck, chords = SOUND[key]; beat, bar, g = 60 / bpm, tune['bar'], np.random.default_rng(len(key) + up + 12)
-    lead_in = bar * 2; verses = 2 if tune['beats'] * beat < 48 else 1; total = lead_in + verses * tune['beats']; mix = np.zeros((int((total * beat + 7) * SR), 2)); late = lambda: g.uniform(0, .018)
-    root0 = tune['chords'][0 if tune['chords'][0]['len'] >= bar else 1]['root'] + up
-    # the drone: the home note and its fifth, breathing under everything
-    span, step = total * beat, 5.0; low = 36 + root0 % 12
-    for i in range(int(np.ceil(span / step))):
-        for n, who, v in ((low, 'cello', .5), (low + 7, 'cello', .28), (low + 12, 'men', .3)): note(mix, who, n, i * step + late(), min(step + .9, span - i * step + 1), v * (.75 if i % 2 else 1))
-    voices = None
-    for v in range(-1, verses):
-        start = 0 if v < 0 else lead_in + v * tune['beats']
-        for c in ([{'at': 0, 'len': lead_in, 'root': tune['chords'][0]['root'], 'third': tune['chords'][0]['third']}] if v < 0 else tune['chords']):
-            r = (c['root'] + up) % 12; tones = [r, (r + c['third']) % 12, (r + 7) % 12]
-            # every singer goes to the nearest note of the next chord
-            want = voices or [55, 60, 64]; voices = [min((n for n in range(w - 7, w + 8) if n % 12 in tones and 50 <= n <= 72), key=lambda n: abs(n - w)) for w in want]
-            if len(set(n % 12 for n in voices)) < 2: voices = [min((n for n in range(w - 9, w + 10) if n % 12 == q and 50 <= n <= 74), key=lambda n: abs(n - w)) for w, q in zip([55, 60, 64], tones)]
-            who = {'strings': ['violas', 'violas', 'violins'], 'men': ['men'] * 3, 'choir': ['men', 'men', 'choir']}[chords]
-            at, left = start + c['at'], c['len']
-            while left > 0:   # long chords are breathed once a bar
-                d = min(left, bar * (2 if beat * bar < 2.6 else 1))
-                for n, w in zip(voices, who): note(mix, w, n, at * beat + late(), d * beat, .34 if v < 0 else .42)
-                note(mix, 'cello', 36 + r + (12 if r < 4 else 0), at * beat + late(), d * beat, .4); at += d; left -= d
-            pattern = ([0, 2, 3, 4] if bar == 4 else [0, 2, 4]); ladder = sorted(48 + r + o + q for o in (0, 12) for q in (0, c['third'], 7))
-            for x in range(int(np.ceil(c['len']))):
-                if v >= 0 or x % 2 == 0:
-                    note(mix, pluck, ladder[pattern[int(c['at'] + x) % bar % len(pattern)]], (start + c['at'] + x) * beat + late(), beat * 2.2, .4 * g.uniform(.8, 1.05))
-                if v > 0 and x + .5 < c['len']: note(mix, pluck, ladder[(pattern[int(c['at'] + x) % bar % len(pattern)] + 1) % 6], (start + c['at'] + x + .5) * beat + late(), beat * 2, .24)
-        if v < 0: continue
-        half = tune['beats'] / 2; octave = 0
-        for n in tune['notes']:
-            who = first if (n['at'] < half if verses == 1 else v == 0) else second; mid = np.median([m['midi'] for m in tune['notes']]) + up; gain, _, _, _, low_, high_ = PLAYER[who]
-            octave = min((-24, -12, 0, 12), key=lambda o: abs(mid + o - {'women': 74, 'men': 57, 'cello': 55, 'horn': 57, 'choir': 70, 'clarinet': 66}.get(who, 72)))
-            note(mix, who, n['midi'] + up + octave, (start + n['at']) * beat + late(), n['len'] * beat * .98, 1.0 * g.uniform(.92, 1.04))
-    wet = np.stack([fftconvolve(mix[:, i], HALL[:, i])[:len(mix)] for i in (0, 1)], 1); y = mix * .8 + wet * .55
-    y = sosfilt(butter(2, 38, 'high', fs=SR, output='sos'), y, axis=0); fade = int(5 * SR); y[-fade:] *= np.linspace(1, 0, fade)[:, None] ** 1.5; y[:SR] *= np.linspace(0, 1, SR)[:, None]
-    y *= .085 / np.sqrt(np.mean(y ** 2)); peak = np.abs(y).max(); y = np.tanh(y / .8) * .8 if peak > .8 else y
-    os.makedirs(OUT, exist_ok=True); subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '96k', f'{OUT}/{key}.mp3'], input=y.astype(np.float32).tobytes(), check=True)
-    print(key, round(len(y) / SR, 1), 's, peak', round(float(peak), 2), flush=True)
-
-HALL = hall()
 if __name__ == '__main__':
-    js = "import { TUNES, read } from './public/tunes.js'; console.log(JSON.stringify(Object.fromEntries(Object.entries(TUNES).map(([k, t]) => [k, { ...read(t), bar: t.bar }]))))"
-    tunes = json.loads(subprocess.run(['node', '--input-type=module', '-e', js], cwd=ROOT, capture_output=True, check=True, text=True).stdout)
-    assert set(tunes) == set(SOUND), set(tunes) ^ set(SOUND)
-    for key in ONLY or tunes: play(key, tunes[key])
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(5) as pool: list(pool.map(lambda m: song(*m), MUSIC.items()))
+    nature(); horn()
+    ffmpeg('-i', f'{SRC}/sheep_baa.flac', '-b:a', '112k', f'{OUT}/sfx/baa.mp3')

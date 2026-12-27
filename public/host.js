@@ -82,12 +82,16 @@ addEventListener('pointerdown', unlock);
 
 // ---------- music ----------
 let quiet = 1;
+const QUIET = { jericho: 'quietday', gideon: 'quietnight', lions: 'quietden', shepherds: 'quiethills' };
 function score() {
   const { phase, L, t } = game, age = t - game.since;
   if (phase === 'won' || (phase === 'end' && age < 9)) music(null);
-  else music(phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key);
+  else {   // where the players must be quiet, only nature is heard, until it is done
+    const key = phase === 'story' ? MISSIONS[game.index].key : phase === 'end' ? 'end' : L.key, done = phase === 'film' || (phase !== 'story' && (key === 'jericho' ? L.open : (L.wonAt ?? L.foundAt ?? null) !== null));
+    music(QUIET[key] && !done ? QUIET[key] : key);
+  }
   if (phase === 'won') tell(L.key, -1); else tell(phase === 'film' && !menu.open ? L.key : null, age);
-  let want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' ? .5 : 1;
+  let want = L.mood === 'awake' && phase === 'play' ? 0 : menu.open || phase === 'lost' ? .3 : phase === 'story' ? .5 : L.key === 'sheep' && phase === 'play' && !L.found ? .22 : 1;   // the lost sheep must be heard
   // A film's music belongs to its narrator: it keeps up with the sounds, even if the music of the game is turned down.
   if (phase === 'film' && saved.music) want *= .16 * (Math.max(saved.music, saved.sounds) / saved.music) ** 1.5;
   if (want !== quiet) duck(quiet = want);
@@ -151,6 +155,8 @@ function drawPlayer(p, t, dt) {
   c.globalAlpha = 1;
   if (L.staff?.by === p && L.hold) art.meter(c, x, y - 190, Math.min(1, L.hold / .8), art.YELLOW);
   if (L.tire?.(p) > .03 && L.wonAt === null) art.meter(c, x, y - 128, 1 - L.tire(p), L.tired.get(p.id).rest ? art.RED : art.YELLOW);
+  if (L.weight?.(p) > .03 && !L.open) art.meter(c, x, y - (p.holds ? 190 : 128), 1 - L.weight(p), L.resting === p.id || L.weight(p) > .7 ? art.RED : art.YELLOW);
+  if (L.key === 'wall' && L.wonAt === null && L.posts.some(q => L.on(q, p))) places.spear(c, x + 34, y, 120);
   if (L.small === p.id && !L.open) art.arrow(c, x, y - 135, 'down', t);
   if (game.phase === 'lobby') { art.text(c, game.say(`heroes.${p.who}.0`), x, y + 34, 34); if (p.ready) art.text(c, '✓', x, y - 122, 62, '#3f7f46'); }
 }
@@ -179,7 +185,7 @@ const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k);
 const seaAt = (L, t) => [L.partedAt === null ? 0 : ease((t - L.partedAt) / 1.3), L.closedAt === null ? 0 : ease((t - L.closedAt) / 1.1)];
 const SCENES = {
   ark(L, t) { art.aboard(c, L, t); },
-  babel(L) { L.mats.forEach(m => art.mat(c, m, L.on(m))); },
+  babel(L) { L.mats.forEach(m => art.mat(c, m, L.lit(m))); },
   sea(L, t) {
     const [open, shut] = seaAt(L, t); art.seaWall(c, L, L.cam, L.cam + W, open * (1 - shut));
     const gone = 1 - ease((t - L.chaseAt) / 1); if (gone > 0) { c.globalAlpha = gone; art.pillar(c, 66, L.Y, t); c.globalAlpha = 1; }
@@ -220,12 +226,14 @@ const SIGNS = {
   jonah(L) { if (!L.calmAt) art.dots(c, L.ROUNDS, L.round, W / 2, 138); },
   well(L) { if (!L.gathered) art.dots(c, 3, L.flocks - 1, W / 2, 138); },
   grain(L) { art.dots(c, 7, L.lean ? 7 - L.given : L.year - 1, W / 2, 138); },
-  manna(L, t) { art.dots(c, 7, L.day - 1, W / 2, 138); if (L.day === 7) art.clock(c, W / 2, 260, L.REST - L.still, L.REST); else if (L.doneAt === null) art.clock(c, 1790, 190, L.noon - (t - L.dayAt), L.noon); },
+  manna(L, t) { art.dots(c, 7, L.shown - 1, W / 2, 138); if (L.day === 7) art.clock(c, W / 2, 260, L.REST - L.still, L.REST); else if (L.doneAt === null) art.clock(c, 1790, 190, L.noon - (t - L.dayAt), L.noon); },
   gideon(L, t) { const k = L.wonAt === null ? 0 : ease((t - L.wonAt) / .8); art.night(c, [[L.X, 850, 190], ...game.crew.map(p => [p.x + 22, p.y + 40, 96]), ...L.watch.map(m => [m.x, 840, 110]), ...L.posts.map(q => [q.x, q.y - 70, 118])], .62 - .4 * k); },
-  naaman(L) { art.dots(c, 7, L.dips, W / 2, 138); },
+  naaman(L) { if (L.stage === 'angry') art.dots(c, game.crew.length, L.spoken.size, W / 2, 138); if (L.stage === 'river') art.dots(c, 7, L.dips, W / 2, 138); },
+  wall(L, t) { if (L.guard) art.night(c, [...game.crew.map(p => [p.x + 22, p.y + 40, 130]), ...L.posts.map(q => [q.x, 720, 170]), ...L.HEAPS.map(x => [x, 880, 110])], .42 * ease((t - L.guardAt) / 2) * (.35 + .65 * ease((L.share - .55) / .4))); if (L.horn) art.clock(c, W / 2, 196, L.TIME - (t - L.horn.at), L.TIME); },
+  sheep(L, t) { if (L.darkAt === null) return; const k = ease((t - L.darkAt) / 2), o = L.lost; art.night(c, [...game.crew.map(p => [p.x - L.cam + 22, p.y + 40, 170]), ...(o ? [[o.x - L.cam + 28, o.y + 25, 120]] : []), [L.HOME + 110 - L.cam, 800, L.open ? 520 : 330]], .84 * k * (L.open ? .5 : 1)); },
   palm(L) { if (!L.walking && L.arrivedAt === null) art.clock(c, W / 2, 196, L.WAIT - L.bare, L.WAIT); },
   tomb(L) { if (L.far < 1) art.night(c, [[1560, 820 - L.far * 560, 110]], Math.max(0, .5 - .8 * L.far)); },
-  fish(L, t) { const k = L.stage === 'night' ? 1 : 1 - ease((t - L.dawnAt) / 1.5); if (k > 0) art.night(c, game.crew.map(p => [p.x + 22, p.y + 40, 120]), .6 * k); },
+  fish(L, t) { if (L.stage === 'row') art.arrow(c, L.boat.x + L.boat.w / 2 - L.pull * 190, 520, L.pull > 0 ? 'left' : 'right', t, Math.abs(L.tip) > .55 ? art.RED : art.YELLOW); const k = L.stage === 'night' ? 1 : 1 - ease((t - L.dawnAt) / 1.5); if (k > 0) art.night(c, game.crew.map(p => [p.x + 22, p.y + 40, 120]), .6 * k); },
   malta(L, t) { art.rain(c, t, .7); },
   shepherds(L, t) {
     const lamp = L.lamp, found = L.foundAt === null ? 0 : ease((t - L.foundAt) / 1.2), at = (x, y, r) => [x - L.cam, y, r];
@@ -260,12 +268,13 @@ function render(dt) {
   const cam = Math.round(L.cam);
   c.drawImage(back, cam, 0, W, H, 0, 0, W, H); c.save(); c.translate(-cam, 0);
   if (phase === 'lobby') drawLobby(); else drawLevel(t, dt);
-  // On Jonah's ship everything rolls with the deck.
+  // On a ship everything rolls with the deck.
   c.save();
-  const rolls = o => L.ship && o.x + o.w > L.ship.x && o.x < L.ship.x + L.ship.w && o.y < L.ship.y + 10;
+  const deck = L.ship ?? (L.tip ? L.boat : null), rolls = o => deck && o.x + o.w > deck.x && o.x < deck.x + deck.w && o.y < deck.y + 10;
   if (L.ship) { const x = W / 2, { y } = L.ship; c.translate(x, y + L.sink * 90); c.rotate(L.ship.lean * .045); c.translate(-x, -y); art.ship(c, L, t); }
+  else if (deck) { const x = deck.x + deck.w / 2; c.translate(x, deck.y); c.rotate(L.tip * .1); c.translate(-x, -deck.y); places.boat(c, deck.x, deck.y, deck.w); }
   const all = [...game.crew.map(p => ({ p, x: p.x, y: p.y, w: p.w })), ...(L.things ?? []).map(o => ({ o, x: o.x, y: o.y, w: o.w }))], paint = a => (a.p ? drawPlayer(a.p, t, dt) : art.thing(c, a.o, t));
-  if (L.ship) { all.filter(rolls).forEach(paint); art.shipHull(c, L); }
+  if (deck) all.filter(rolls).forEach(paint); if (L.ship) art.shipHull(c, L);
   c.restore();
   all.filter(a => !rolls(a)).forEach(paint);
   if (L.ship) { const g = L.gulp, k = g ? (t - g.at) / .9 : 1; if (k < 1) art.whale(c, g.x, L.water, k); art.water(c, L.water, t); }
@@ -277,6 +286,7 @@ function render(dt) {
   if (phase === 'play') {
     if (told !== game.task) { told = game.task; toldAt = t; }
     art.banner(c, told, t - toldAt);
+    if (t - game.markAt < 2.6) art.banner(c, game.say('halfway'), 9, 158);
     if (L.blame) art.blame(c, L.blame.who, game.say(`blame.${L.blame.key}`, { who: game.say(`heroes.${L.blame.who}.0`) }), t - L.blame.at);
   }
   const big = (s, y, size, col = art.INK, edge = null) => art.text(c, s, W / 2, y, art.fit(c, s, size, 1700), col, 'center', edge);

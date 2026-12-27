@@ -18,9 +18,9 @@ Free to download. No account, no app on the phones, no internet needed while you
 
 - **Everybody plays.** Scan the code, pick a hero, press READY. Your phone is the controller.
 - **25 missions from Noah to Paul**, in the order of the Bible, and each needs all of you.
-- **Carry one another. Or throw.** If one falls or is caught, you all start again, and the screen says who did it.
+- **Carry one another. Or throw.** If one falls or is caught, you all start again, and the screen says who did it. Long missions start again from halfway.
 - **A short film after every mission** tells the story behind it, with a narrator, music and the chapter to read.
-- **English and Hungarian**, with old hymns as quiet music: real instruments and a real choir, a different piece for every mission.
+- **English and Hungarian**, with a different piece of music for every mission. Where you have to be quiet, you hear only nature.
 
 ![Lobby with the QR code that phones scan](docs/lobby.jpg)
 
@@ -61,34 +61,34 @@ Beállítások alatt válaszd a magyar nyelvet. 25 küldetés, és mindegyik ut�
 
 | | From | Together you | Music |
 |---|---|---|---|
-| Two by Two | Genesis 6-9 | throw the animals into the ark in pairs, up to ten kinds; one without its partner jumps out again | When the Saints Go Marching In |
-| The Tower of Babel | Genesis 11 | get every hero onto their own mat while the phones trade heroes every ten seconds | Joyful, Joyful (Beethoven) |
-| The Stone on the Well | Genesis 29 | gather the flocks, then roll the great stone off the well | The God of Abraham Praise (Leoni) |
-| Seven Good Years | Genesis 41 | catch the harvest on a cart that drives where you all lean, then share it out in the hungry years | Now Thank We All Our God |
-| Through the Sea | Exodus 14 | bring the staff across the sea floor with the chariots behind you, and raise it again on the far shore | Go Down, Moses |
-| Bread from Heaven | Exodus 16 | gather one manna each before the sun is high, twice as much on day six, and rest on day seven | Guide Me, O Thou Great Redeemer (Cwm Rhondda) |
-| The Hands of Moses | Exodus 17 | hold up both his hands and take turns, while the rest push in the valley | Battle Hymn of the Republic |
-| The Walls of Jericho | Joshua 6 | carry the ark of the covenant seven rounds without a word, then shout at once | Joshua Fit the Battle of Jericho |
-| Torches in the Jars | Judges 7 | sneak around the camp at night with a lit jar each, then break them all at once | How Firm a Foundation |
-| David and Goliath | 1 Samuel 17 | find five smooth stones, lure the giant into a blow, and hit his forehead while the shield is down | A Mighty Fortress (Luther) |
-| A Cord of Three Strands | Ecclesiastes 4 | cross canyons, a raft, a gate and a lift, all tied together | Come, Thou Fount (Nettleton) |
-| Fire on Mount Carmel | 1 Kings 18 | build an altar of twelve stones and soak it with twelve jars of water | Holy, Holy, Holy (Dykes) |
-| Seven Times in the Jordan | 2 Kings 5 | dip down seven times, all at the same moment | Whiter Than Snow |
-| Man Overboard | Jonah 1-3 | throw the cargo off a rolling ship, then whoever the lot falls on | Michael, Row the Boat Ashore |
-| The Lions' Den | Daniel 6 | walk and push stones while the lions sleep, and freeze when they look | Abide with Me |
-| The Walls of Jerusalem | Nehemiah 2-6 | push great stones into the gaps in the wall and hold the gates for one another | Simple Gifts (Brackett) |
-| To Bethlehem! | Luke 2 | find the way in the dark with one lamp, and knock at doors until the manger is found | O Come, All Ye Faithful |
-| Through the Roof | Mark 2 | carry a man on his mat up the stairs, open the roof and let him down level | What a Friend We Have in Jesus |
-| Five Thousand for Dinner | John 6 | throw bread and fish to whoever asks; the wrong food comes flying back | Old Hundredth (Doxology) |
-| The Lost Sheep | Luke 15 | find it, carry it over canyons and through gates, and bring it home | Savior, Like a Shepherd Lead Us (Bradbury) |
-| Up in the Sycamore | Luke 19 | outrun the crowd and throw Zacchaeus up into the tree | Jesus Loves Me (Bradbury) |
-| Hosanna! | Luke 19, Matthew 21 | keep the road in front of the donkey covered with cloaks and branches | All Glory, Laud and Honor |
-| The Race to the Tomb | John 20 | run and jump at dawn without leaving anyone behind | Christ the Lord Is Risen Today (Easter Hymn) |
-| One Hundred and Fifty-Three | John 21 | cast the net on the right side, then pull it in together, in time with the waves | To God Be the Glory |
-| Shipwreck at Malta | Acts 27 | leave the breaking ship on planks and a raft until everyone is on land | Eternal Father, Strong to Save (Melita) |
+| Two by Two | Genesis 6-9 | throw the animals into the ark in pairs, up to ten kinds; one without its partner jumps out again | Pennywhistle |
+| The Tower of Babel | Genesis 11 | get every hero onto their own mat while the phones trade heroes every ten seconds | Greek Dance |
+| The Stone on the Well | Genesis 29 | gather the flocks, then roll the great stone off the well | The Curious Roe |
+| Seven Good Years | Genesis 41 | catch the harvest on a cart that drives where you all lean, then share it out in the hungry years | Folk Bed |
+| Through the Sea | Exodus 14 | bring the staff across the sea floor with the chariots behind you, and raise it again on the far shore | Lord of the Land |
+| Bread from Heaven | Exodus 16 | gather one manna each before the sun melts it, twice as much on day six, and rest on day seven | As The Crow Flies |
+| The Hands of Moses | Exodus 17 | hold up both his hands and take turns, while the rest push in the valley | Minstrel |
+| The Walls of Jericho | Joshua 6 | carry the ark of the covenant seven rounds without a word, then shout at once | wind and birds, then Happy Strummin' |
+| Torches in the Jars | Judges 7 | sneak around the camp at night with a lit jar each, then break them all at once | crickets, then Bindweed |
+| David and Goliath | 1 Samuel 17 | find five smooth stones, lure the giant into a blow, and hit his forehead while the shield is down | Pippin the Hunchback |
+| A Cord of Three Strands | Ecclesiastes 4 | cross canyons, a raft, a gate and a lift, all tied together | Open Road |
+| Fire on Mount Carmel | 1 Kings 18 | build an altar of twelve stones and soak it with twelve jars of water | The Thorn Revisit |
+| Seven Times in the Jordan | 2 Kings 5 | talk angry Naaman into it, one after another, then dip down seven times, all at the same moment | Running Waters |
+| Man Overboard | Jonah 1-3 | throw the cargo off a rolling ship, then whoever the lot falls on | Sailor's Lament |
+| The Lions' Den | Daniel 6 | walk and push stones while the lions sleep, and freeze when they look | breathing in the dark, then The Snail and the Mistle Thrush |
+| The Walls of Jerusalem | Nehemiah 2-6 | fill the gaps in the wall, run to the trumpet before the enemies come, and let half of you keep watch | Master of the Feast |
+| To Bethlehem! | Luke 2 | find the way in the dark with one lamp, and knock at doors until the manger is found | the hills at night, then Noel |
+| Through the Roof | Mark 2 | carry a man on his mat up the stairs, open the roof and let him down level | Redwood Trail |
+| Five Thousand for Dinner | John 6 | throw bread and fish to whoever asks; the wrong food comes flying back | Travel Light |
+| The Lost Sheep | Luke 15 | look behind the bushes, listen for it, and take turns carrying it home in the dark | Ailsa's Lullaby |
+| Up in the Sycamore | Luke 19 | outrun the crowd and throw Zacchaeus up into the tree | Acoustic Shuffle |
+| Hosanna! | Luke 19, Matthew 21 | keep the road in front of the donkey covered with cloaks and branches | Thatched Villagers |
+| The Race to the Tomb | John 20 | run and jump at dawn without leaving anyone behind | River Meditation |
+| One Hundred and Fifty-Three | John 21 | cast the net on the right side, keep the boat level, pull with the waves, and bring slippery fish to the fire for breakfast | A Mist On Hinksey Stream |
+| Shipwreck at Malta | Acts 27 | leave the breaking ship on planks and a raft until everyone is on land | Cold Morning |
 
 Whoever falls into a gap or the sea, stays behind on the race to the tomb, moves or sings while the lions look or is caught by a guard starts the mission
-again for everybody, and the screen says who it was. After every mission there is a time to beat, up to three prizes, and a film of about 45 seconds that tells the whole story, with an English
+again for everybody, and the screen says who it was. Seven long missions have a halfway point: once you are past it, you start again from there. After every mission there is a time to beat, up to three prizes, and a film of about 45 seconds that tells the whole story, with an English
 narrator and subtitles in the language of the game. It is skipped when everybody presses SKIP, or with the button on the computer.
 
 Heroes: Noah, Moses, Miriam, David, Esther, Samson, Ruth, Daniel, Mary, Joseph, Deborah, Jonah, Jesus and Paul. The story text is
@@ -104,7 +104,7 @@ retold in our own words, not quoted from a Bible translation, and simplified to 
 One phone is one player: a second tab on the same phone takes over the hero it already has.
 
 Phones have left, right, JUMP and the yellow button: GRAB, then THROW. Running throws far, standing still throws high. Whoever
-is carried can JUMP off. In Jericho the same button is your voice, and on the roof it lets down the rope. You can stand on each other's heads. The banner at the top of the screen always says what to do next.
+is carried can JUMP off. In Jericho the same button is your voice, in the Jordan it dips you under, and on the roof it lets down the rope. You can stand on each other's heads. The banner at the top of the screen always says what to do next.
 
 The menu has missions, players (remove a phone that wandered off), language, music and sound volume, and full screen. The music of a story film is as loud as its narrator needs, even if the
 music of the game is turned down; at 0 it is off. During
@@ -137,7 +137,8 @@ npm run dist:win   # dist/win/*.exe and *.zip
 | `public/text.js` | every word, in English and Hungarian |
 | `public/menu.js` | the menu on the big screen |
 | `public/sound.js`, `public/sfx/` | everything you hear, and the recorded sound effects |
-| `public/music/`, `public/tunes.js`, `build/music.py` | the music, its melodies as notes, and the script that plays them on recorded instruments |
+| `public/music/`, `build/music.py` | the music and the sounds of nature, and the script that cuts them and makes them equally loud |
+| `public/tunes.js` | every hero's own note |
 | `public/pen.js` | the shaky ink line and the colours everything is drawn with |
 | `public/heroes.js` | the heroes |
 | `public/art.js`, `public/places.js` | everything else painted |
@@ -147,13 +148,18 @@ npm run dist:win   # dist/win/*.exe and *.zip
 | `public/host.js` | the big screen |
 | `public/phone.js` | the controller |
 
-The melodies are old hymns, carols and spirituals in the public domain, in our own arrangements; the start screen has its own
-tune. They are played on recordings of real instruments and singers: the choir is from the [Sonatina Symphonic Orchestra](https://github.com/peastman/sso) by Mattias Westlund
-([CC Sampling Plus 1.0](https://creativecommons.org/licenses/sampling+/1.0/)), the instruments are from [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) and the
-[Versilian Community Sample Library](https://github.com/sgossner/VCSL) (both CC0). The narrator is a computer voice, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), and speaks English; the subtitles are in the language of the game. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
+The music is by these musicians, shortened and made equally loud. Thank you!
+
+| music | by | licence |
+|---|---|---|
+| Walk In The Park (start screen), Pennywhistle, Greek Dance, Folk Bed, Minstrel, Happy Strummin', Open Road, Running Waters, Sailor's Lament, Noel, Redwood Trail, Travel Light, Acoustic Shuffle, River Meditation, Cold Morning, Amazing Grace (the end) | Jason Shaw, [Audionautix](https://audionautix.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| The Curious Roe, As The Crow Flies, Bindweed (Instrumental Version), The Thorn Revisit, The Snail and the Mistle Thrush, Ailsa's Lullaby, A Mist On Hinksey Stream | [Axletree](https://freemusicarchive.org/music/Axletree) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Lord of the Land, Pippin the Hunchback, Master of the Feast, Thatched Villagers | Kevin MacLeod, [incompetech.com](https://incompetech.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+The narrator is a computer voice, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), and speaks English; the subtitles are in the language of the game. If you put your own `hallelujah.mp3` or `heaven.mp3` into `public`, they
 play after a mission and when a story page opens.
 
-Sound effects from [OpenGameArt](https://opengameart.org/content/mysfx), all CC0. Thank you!
+Sound effects, all CC0, from [OpenGameArt](https://opengameart.org/content/mysfx) and, for the horn, [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE). Thank you!
 
 | sounds | from | by |
 |---|---|---|
@@ -165,6 +171,12 @@ Sound effects from [OpenGameArt](https://opengameart.org/content/mysfx), all CC0
 | grabbing, throwing, the shield | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude |
 | breaking wood | [35 wooden cracks/hits/destructions](https://opengameart.org/content/35-wooden-crackshitsdestructions) | qubodup |
 | the spear | [Impact](https://opengameart.org/content/impact) | qubodup |
+| wind | [park-ambiences](https://opengameart.org/content/park-ambiences) | Thimras |
+| crickets | [crickets-ambient-noise-loopable](https://opengameart.org/content/crickets-ambient-noise-loopable) | Wolfgang_ |
+| birds | [ambient-bird-sounds](https://opengameart.org/content/ambient-bird-sounds) | isaiah658 |
+| the lost sheep | [sheep-baa](https://opengameart.org/content/sheep-baa) | AntumDeluge, recorded by mikewest |
+| breathing | [breathing-tired](https://opengameart.org/content/breathing-tired) | mikeask |
+| the ram's horn, made from a brass horn | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios |
 | menu click | [51 UI sound effects](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney |
 
 Singing, bells, jumps and the other small sounds are made by the game itself.

@@ -37,7 +37,6 @@ export function backdrop(L) {
     const k = L.key.length, hills = y => Array.from({ length: Math.ceil(wide / 250) + 2 }, (_, i) => [i * 250 - 40, y + Math.sin(i * 1.15 + k * 1.7) * 75]);
     if (!['jonah', 'lions', 'lobby', 'babel', 'cord', 'sea', 'wall', 'hands', 'grain', 'fish', 'malta', 'tomb'].includes(L.key)) pencil(c, hills(L.key === 'jericho' ? 520 : 650));
     if (L.key === 'jericho') { ramparts(c, -20, L.GATE - 300, 640); c.save(); c.translate(L.GATE - 850, 0); city(c); c.restore(); }
-    if (L.key === 'wall') ramparts(c, -20, wide + 20, 470);
     if (L.key === 'babel') babel(c);
     if (L.key === 'lions') pencil(c, Array.from({ length: Math.ceil(wide / 380) + 2 }, (_, i) => [i * 380 - 30, 150 + Math.sin(i * 2.1) * 34]));
     if (L.key === 'zacchaeus') for (let x = 60; x < 3000; x += 330) { const h = 210 + (x * 7) % 130; pencil(c, [[x, 898], [x, 900 - h], [x, 900 - h], [x + 220, 900 - h], [x + 220, 900 - h], [x + 220, 898]]); pencil(c, [[x + 86, 898], [x + 86, 810], [x + 86, 810], [x + 134, 810], [x + 134, 810], [x + 134, 898]]); }
@@ -308,7 +307,7 @@ export function house(c, d, t, near) {
   if (open && d.kind === 'baby') return stable(c, x, y, t);
   shape(c, box(x - 122, y - 236, 244, 236), PAPER, { w: 5 }); shape(c, box(x - 134, y - 258, 268, 26), PAPER, { w: 5 });
   shape(c, box(x - 62, y - 156, 124, 156), open ? '#f9e3a3' : '#c08a5a', { w: 5 });
-  if (!open) { line(c, [[x, y - 150], [x + 1, y - 6]], 4); dot(c, x + 12, y - 74, 5); if (near && d.n < 2 && d.n) missing(c, { n: d.n, want: 2 }, x, y - 306); if (d.k) meter(c, x, y - 190, d.k, YELLOW); return; }
+  if (!open) { line(c, [[x, y - 150], [x + 1, y - 6]], 4); dot(c, x + 12, y - 74, 5); if (near && d.n < d.want && d.n) missing(c, d, x, y - 306); if (d.k) meter(c, x, y - 190, d.k, YELLOW); return; }
   if (d.kind === 'sleep') { [-22, 22].forEach((q, i) => { seed('nap' + i); shape(c, oval(x + q, y - 46, 17, 15, 11), TONES[i], { w: 3.5 }); for (const e of [-6, 6]) line(c, [[x + q + e - 4, y - 47], [x + q + e, y - 44], [x + q + e + 4, y - 47]], 2.4); }); shape(c, [[x - 54, y - 4], [x - 50, y - 34], [x, y - 40], [x + 50, y - 34], [x + 54, y - 4]], BLUE, { w: 4.5 }); text(c, 'Z', x + 40, y - 96, 34); text(c, 'Z', x + 18, y - 122, 26); }
   else if (d.kind === 'inn') [-34, 34, 0].forEach((q, i) => folk(c, x + q, y - 4 + (i === 2 ? 2 : -8), i + 1, { s: 1.15 }));
   else { animal(c, x - 22, y - 4, 0, t, .95, 1); animal(c, x + 26, y - 2, 0, t, .85, -1); }
@@ -490,9 +489,9 @@ export function wrap(c, str, width, size) {
 const wide = (c, str, size) => { c.font = `${size}px ${FONT}`; return c.measureText(str).width; };
 export const fit = (c, str, size, room) => size * Math.min(1, room / wide(c, str, size));
 // Always says what to do now; it turns yellow for a moment whenever that changes.
-export function banner(c, str, since) {
+export function banner(c, str, since, y = 64) {
   const size = fit(c, str, 52, 1560), w = wide(c, str, size) + 100, k = 1 + .06 * Math.max(0, 1 - since / .5);
-  c.save(); c.translate(W / 2, 64); c.scale(k, k); card(c, -w / 2, -42, w, 82, since < 1.2 ? YELLOW : PAPER); text(c, str, 0, 2, size); c.restore();
+  c.save(); c.translate(W / 2, y); c.scale(k, k); card(c, -w / 2, -42, w, 82, since < 1.2 || y > 64 ? YELLOW : PAPER); text(c, str, 0, 2, size); c.restore();
 }
 
 // Says out loud who did it.

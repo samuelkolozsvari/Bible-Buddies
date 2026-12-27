@@ -1,11 +1,11 @@
 // Bots play every mission through the same inputs a phone sends, with 2 to 8 players.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { TUNES, SCALE, read } from './public/tunes.js';
+import { SCALE } from './public/tunes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
 import { Game, MISSIONS, HEROES, DT, PW, PH, LEFT, RIGHT, JUMP, SING } from './public/game.js';
-import { root } from './public/kit.js';
+import { most, root, third } from './public/kit.js';
 import { T } from './public/text.js';
 import { CAST } from './public/art.js';
 import { FILMED, film } from './public/film.js';
@@ -164,7 +164,18 @@ const bots = {
     return jump & JUMP && !p.push && !g.crew.every(ready) ? 0 : jump;
   },
   lions(g, p, i) { return p.ground && g.L.mood !== 'sleep' ? 0 : course(g, p, i); },
-  wall: (g, p, i) => course(g, p, i),
+  wall(g, p, i) {
+    const L = g.L, n = g.crew.length, o = p.holds, up = !p.ground && p.vy < 0 ? JUMP : 0, x = mid(p), wall = p.push ? JUMP : 0;
+    if (L.wonAt !== null) return 0;
+    if (o?.id) return tick(g) ? SING : 0;
+    if (L.horn) return go(p, L.horn.x + (i - n / 2) * 20, 30) | up | wall;
+    let k = 0; for (const q of L.posts) { k += q.need; if (i >= k - q.need && i < k) return walk(g, p, q.x, 770); }
+    const [a, b] = [0, 3].map(j => L.gaps[j]), stones = L.solids.filter(s => s.kind === 'stone'), mine = stones.length === 2 && n > 3 ? stones[i % 2] : stones[0];
+    if (mine) { const left = mine.x < 960 && !a.base, side = left ? mine.x + mine.w : mine.x; return (left ? x > side + 10 : x < side - 10) ? (left ? LEFT : RIGHT) | up : go(p, side + (left ? 90 : -90), 6) | up | wall; }
+    const gap = L.gaps.filter(L.open4).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (!gap) return 0;
+    if (o) return !L.guard ? go(p, gap.x, 20) | up : Math.abs(x - gap.x) > 30 ? go(p, gap.x, 20) | up : Math.abs(p.vx) < 5 && p.ground && tick(g) ? SING : 0;
+    const t = nearFirst(L.things.filter(o => !o.by && o.ground), p)[i % 2]; return t ? go(p, mid0(t)) | up | (close(p, t) && tick(g) ? SING : 0) : 0;
+  },
   shepherds(g, p, i) {
     const L = g.L, o = L.lamp, n = g.crew.length;
     if (L.foundAt !== null) return go(p, L.baby.x + (i - n / 2) * 40);
@@ -267,9 +278,9 @@ Object.assign(bots, {
     const L = g.L, o = p.holds, held = g.crew.filter(q => q.holds?.kind === 'manna').length;
     if (L.day === 7) return 0;
     if (o?.id) return tick(g) ? SING : 0;
-    if (o) return go(p, L.X, 20) | (!p.ground && p.vy < 0 ? JUMP : 0);
-    const free = nearFirst(L.things.filter(o => !o.by && o.ground), p), t = free[i % Math.max(1, free.length)];
-    if (!t || L.full + held >= L.need || L.doneAt !== null) return go(p, i % 2 ? 1300 + i * 40 : 600 - i * 40);
+    if (o && L.left(p) !== 0) return go(p, L.X, 20) | (!p.ground && p.vy < 0 ? JUMP : 0);
+    const free = nearFirst(L.things.filter(o => !o.by && o.ground), p), t = free.includes(p.goal) ? p.goal : p.goal = free[i % Math.max(1, free.length)];
+    if (!t || L.full + held >= L.need || L.doneAt !== null || L.left(p) === 0) return go(p, i % 2 ? 1300 + i * 40 : 600 - i * 40);
     return reach(p, L.solids, mid0(t), t.y + t.h) | (close(p, t) && Math.floor(g.t / .1) % g.crew.length === i ? SING : 0);
   },
   gideon(g, p, i) {
@@ -283,25 +294,34 @@ Object.assign(bots, {
     return reach(p, L.solids, q.x, q.y);
   },
   naaman(g, p, i) {
-    const L = g.L; return go(p, L.X + (i - (g.crew.length - 1) / 2) * 44, 10) | (p.push || (!p.ground && p.vy < 0) ? JUMP : 0) | (L.beatAt !== null && Math.abs(g.t - L.beatAt) < .04 ? SING : 0);
+    const L = g.L, n = g.crew.length, up = p.push || (!p.ground && p.vy < 0) ? JUMP : 0;
+    if (L.stage !== 'river') return go(p, L.man.x - 60 - i * 20, 14) | up | (L.stage === 'angry' && L.near(p) && !L.spoken.has(p.id) && Math.floor(g.t / .4) % n === i && g.t / .4 % 1 < .1 ? SING : 0);
+    const late = L.beatAt === null ? -9 : g.t - L.beatAt;
+    return go(p, L.X + (i - (n - 1) / 2) * 44, 10) | up | (L.under !== null || (L.kind === 'hold' ? late > -.03 : Math.abs(late) < .04) ? SING : 0);
   },
   sheep(g, p, i) {
-    const L = g.L, o = L.lost, base = g.crew.at(-1), X = L.CRAG + 60, up = !p.ground && p.vy < 0 ? JUMP : 0;
+    const L = g.L, o = L.lost, base = g.crew.at(-1), up = !p.ground && p.vy < 0 ? JUMP : 0, x = mid(p);
     if (L.open) return walk(g, p, L.HOME + 110);
-    if (!L.found && mid(p) > X - 230) {
-      if (p === base) return go(p, X, 5) | (p.push ? JUMP : 0) | up;
-      if (p !== g.crew[0]) return go(p, X - 160 - i * 8, 14) | (p.push ? JUMP : 0) | up;
-      if (p.ground?.y === L.Y - 225) return go(p, mid0(o)) | (close(p, o) && tick(g) ? SING : 0);
-      if (Math.abs(mid(base) - X) > 10) return go(p, X - 200, 14);
-      return p.ground === base ? JUMP | go(p, X + 20, 8) : !p.ground ? go(p, X + (feet(p) < L.Y - 90 ? 20 : 0), 8) | up : mid(p) < X - 72 ? RIGHT : go(p, X, 6) | JUMP;
+    if (!o) {
+      const s = L.hide.find(s => !s.open), X = s.y < L.Y ? s.x - 70 : s.x;
+      if (x < s.x - 240) return course(g, p, i);
+      if (s.y === L.Y) return p === g.crew[0] ? go(p, s.x, 16) | up | (p.push ? JUMP : 0) : go(p, s.x - 100 - i * 10, 16) | up;
+      if (p === base) return go(p, X, 5) | up;
+      if (p !== g.crew[0]) return go(p, X - 130 - i * 4, 14) | up;
+      if (p.ground?.y === s.y) return go(p, s.x);
+      if (Math.abs(mid(base) - X) > 10) return go(p, X - 150, 14) | up;
+      return p.ground === base ? JUMP | go(p, X + 20, 8) : !p.ground ? go(p, X + (feet(p) < L.Y - 90 ? 20 : 0), 8) | up : x < X - 72 ? RIGHT : go(p, X, 6) | JUMP;
     }
     if (o.by === p) {
-      if (mid(p) < 2020 && mid(p) > 1960 && feet(p) > 800) return p.ground && Math.abs(p.vx) < 5 && p.face > 0 ? (tick(g, .8) ? SING : 0) : p.push ? 0 : mid(p) < 1975 ? RIGHT : 0;
+      if (x < 5640 && x > 5570 && feet(p) > 800) return p.ground && Math.abs(p.vx) < 5 && p.face > 0 ? (tick(g, .8) ? SING : 0) : p.push ? 0 : x < 5585 ? RIGHT : 0;
       return course(g, p, i);
     }
-    if (o.by?.id === undefined && L.found && !o.by && nearFirst([...g.crew].map(q => ({ x: q.x, w: PW, q })), { x: mid0(o) - PW / 2 })[0].q === p) return walk(g, p, mid0(o), o.y + o.h) | (close(p, o) && tick(g) ? SING : 0);
-    if (L.found && o.by && mid(p) > mid0(o) + 420) return up;
-    return course(g, p, i);
+    if (!o.by) {
+      const near = nearFirst(g.crew.filter(q => L.may(q)).map(q => ({ x: q.x, w: PW, q })), { x: mid0(o) - PW / 2 }).slice(0, 2).some(v => v.q === p);
+      if (near) return Math.abs(x - mid0(o)) > 160 && x < mid0(o) ? course(g, p, i) : walk(g, p, mid0(o), o.y + o.h) | (close(p, o) && tick(g) ? SING : 0);
+      return Math.abs(x - mid0(o)) < 300 || x > mid0(o) ? up : course(g, p, i);
+    }
+    return x > mid0(o) + 300 ? up : course(g, p, i);
   },
   palm(g, p, i) {
     const L = g.L, o = p.holds, list = L.things.filter(o => !o.by && o.ground?.kind === 'earth').sort((a, b) => a.x - b.x), up = !p.ground && p.vy < 0 ? JUMP : 0;
@@ -326,7 +346,8 @@ Object.assign(bots, {
       if (p === g.crew[0] && !L.net.fixed) return go(p, Math.max(b.x + 60, Math.min(b.x + b.w - 60, mid0(L.net))), 20) | up | (close(p, L.net) && tick(g) ? SING : 0);
       return go(p, b.x + 200 + i * 26, 20) | up;
     }
-    if (L.stage === 'row') return go(p, b.x + 240 + i * 30, 20) | up;
+    if (L.stage === 'row') return go(p, b.x + b.w / 2 + (-(g.t > L.pullAt ? L.pull * .6 : 0) - L.tip * .9) * b.w / 2, 14) | up;
+    if (L.landedAt !== null) { const f = nearFirst(L.things.filter(o => !o.by), p)[i % 2]; return o ? RIGHT | (mid(p) > L.FIRE - 480 && tick(g) || g.t - o.heldAt > .6 ? SING : 0) : f ? go(p, mid0(f)) | up | (close(p, f) && tick(g) ? SING : 0) : 0; }
     return go(p, L.SHORE + 90 + i * 60, 14) | up | (p.push ? JUMP : 0) | (L.ashore(p) && L.beat > .15 && L.beat < L.IN - .15 ? SING : 0);
   },
   malta(g, p, i) {
@@ -349,7 +370,7 @@ function play(g, limit, bot = bots[g.L.key]) {
   g.fails = 0;
   while ((g.phase === 'play' || g.phase === 'lost') && g.t < end) {
     g.crew.forEach((p, i) => { if (p.gone === null) g.input(p.id, bot(g, p, i)); });
-    g.step();
+    g.step(); if (Math.random() < .03) { g.phoneView('bot1'); void g.task; }   // every text has to exist
     g.fails += g.events.filter(e => e.k === 'lost').length;
     g.events.length = 0;
     for (const p of g.players) assert.ok(Number.isFinite(p.x + p.y) && p.x >= 0 && p.x <= (g.L.width ?? 1920) - PW, 'player left the world');
@@ -366,6 +387,29 @@ for (let level = 0; level < MISSIONS.length; level++) {
     });
   }
 }
+
+const HALVES = MISSIONS.filter(m => String(m.make).includes('later')).map(m => m.key);
+test('a long mission starts again from halfway, a restart from the menu from the beginning', () => {
+  assert.deepEqual(HALVES, ['cord', 'carmel', 'naaman', 'wall', 'feed', 'sheep', 'fish']);
+  for (const key of HALVES) {
+    for (const n of [2, 3, 5, 8]) { const g = newGame(n, at(key)); g.load(MISSIONS[at(key)], 'play', at(key), 1); assert.equal(play(g, 200), 'won', `${key}, second half, ${n} players`); }
+    const g = newGame(3, at(key)); play(g, 200, (g, p, i) => (g.half ? 0 : bots[key](g, p, i))); if (g.phase === 'won') continue;
+    assert.equal(g.half, 1, key); g.mark(); g.step(); g.die(g.crew[0], 'fell'); assert.ok(g.phoneView('bot0').hint.endsWith(T.en.fromhalf), key);
+    for (let t = 0; t < 3; t += DT) g.step(); assert.equal(g.phase, 'play'); assert.equal(g.half, 1); assert.ok(g.t - g.markAt > 3, 'no notice again'); assert.ok(g.spent > 0);
+    g.retry(); assert.equal(g.half, 0); assert.equal(g.spent, 0);
+  }
+  const g = newGame(2, at('jericho')); g.fail(); for (let t = 0; t < 3; t += DT) g.step(); assert.equal(g.half, 0); assert.equal(g.phoneView('bot0').hint, g.task);
+});
+
+test('the rebuilt missions cannot be won by standing still', () => {
+  for (const [key, half] of [['naaman', 0], ['wall', 0], ['wall', 1]]) for (const n of [2, 8]) { const g = newGame(n, at(key)); g.load(MISSIONS[at(key)], 'play', at(key), half); for (let t = 0; t < 60 && g.phase === 'play'; t += DT) g.step(); assert.equal(g.phase, 'lost', key); assert.equal(g.why, T.en.m[key].lost); }
+  const g = newGame(3, at('fish')); g.L.stage = 'row'; for (let t = 0; t < 30 && g.phase === 'play'; t += DT) g.step(); assert.equal(g.phase, 'lost');
+  // Naaman hears nobody when two speak at once
+  const h = newGame(3, at('naaman')), { L } = h; h.crew.forEach((p, i) => { p.x = L.man.x + i * 50; }); L.sang(h.crew[0]); L.sang(h.crew[1]); assert.equal(L.spoken.size, 0); assert.equal(L.blame.key, 'talk');
+  for (const p of h.crew) { for (let t = 0; t < .5; t += DT) h.step(); p.x = L.man.x; L.sang(p); } h.step(); assert.equal(L.stage, 'walk');
+  // the sheep gets too heavy for one person alone
+  const s = newGame(2, at('sheep')); s.load(MISSIONS[at('sheep')], 'play', at('sheep'), 1); const o = s.L.lost, p = s.crew[0]; Object.assign(o, { x: p.x + 30, y: p.y + 30 }); s.grab(p); assert.equal(o.by, p); for (let t = 0; t < 12 && o.by; t += DT) s.step(); assert.equal(o.by, null); assert.equal(s.L.may(p), false);
+});
 
 test('missions stay finishable when a player leaves for good', () => {
   for (let level = 0; level < MISSIONS.length; level++) {
@@ -458,6 +502,16 @@ test('the missions follow the Bible from Noah to Paul', () => {
   assert.equal(MISSIONS.map(m => m.key).join(' '), 'ark babel well grain sea manna hands jericho gideon giant cord carmel naaman jonah lions wall shepherds roof feed sheep zacchaeus palm tomb fish malta');
 });
 
+test('balance: more people get more to do and more time to do it together', () => {
+  const L = (key, n) => newGame(n, at(key)).L;
+  assert.deepEqual([2, 3, 4, 6, 8].map(most), [2, 3, 3, 5, 6]); assert.deepEqual([2, 3, 4, 6, 8].map(third), [1, 1, 2, 2, 3]);
+  for (const [key, k] of [['grain', 'NEED'], ['shepherds', 'NEED'], ['feed', 'NEED'], ['naaman', 'OK'], ['shepherds', 'LIGHT'], ['cord', 'ROPE']]) assert.ok(L(key, 2)[k] < L(key, 4)[k] || key === 'shepherds' && L(key, 4)[k] === 2, key), assert.ok(L(key, 4)[k] < L(key, 8)[k], key);
+  // a big team at the Jordan loses no dip to one hasty finger; two people do
+  for (const [n, left] of [[2, 2], [5, 3]]) { const g = newGame(n, at('naaman')); g.load(MISSIONS[at('naaman')], 'play', at('naaman'), 1); Object.assign(g.L, { dips: 3, beatAt: g.t + 2, beat: 2 }); g.L.sang(g.crew[0]); assert.equal(g.L.dips, left); }
+  // at Babel the mats of a big team stay lit for a moment, those of a pair do not, and a pair does it twice
+  for (const n of [2, 6]) { const g = newGame(n, at('babel')), m = g.L.mats[0]; g.L.swaps = 1; g.L.nextAt = g.t + 99; g.crew[0].x = m.x - 22; g.crew[0].y = m.y - 84; for (let i = 0; i < 40; i++) g.step(); assert.ok(g.L.lit(m)); g.crew[0].x += 200; g.step(); assert.equal(g.L.lit(m), n === 6); }
+});
+
 test('Jericho: a word too early costs a round', () => {
   const g = newGame(2, at('jericho'));
   g.L.lap = 3;
@@ -489,7 +543,7 @@ test('a carrier who leaves lets go, and so does one who is knocked over', () => 
 test('ark: a lonely animal jumps out again', () => {
   const g = newGame(2, at('ark')), o = g.L.things[0];
   o.x = 1600; o.y = 650; for (let t = 0; t < 1; t += DT) g.step(); assert.notEqual(o.inAt, null);
-  for (let t = 0; t < 10; t += DT) g.step(); assert.equal(o.inAt, null);
+  for (let t = 0; t < g.L.LONELY; t += DT) g.step(); assert.equal(o.inAt, null);
 });
 
 test('babel: ten seconds to look, then every phone moves somebody else', () => {
@@ -643,9 +697,8 @@ test('both languages have the same texts, with the same blanks', () => {
   assert.equal(T.en.heroes.length, HEROES);
 });
 
-test('every tune has as many beats of melody as of chords, in whole bars', () => {
-  for (const [key, tune] of Object.entries(TUNES)) { const { beats, chordBeats, notes, chords } = read(tune); assert.ok(notes.every(n => Number.isInteger(n.midi)) && chords.every(c => Number.isInteger(c.root)), key); assert.equal(beats, chordBeats, key); assert.equal(beats % tune.bar, 0, key); }
-  for (const { key } of [...MISSIONS, { key: 'lobby' }, { key: 'end' }]) { assert.ok(TUNES[key], key); assert.ok(existsSync(`public/music/${key}.mp3`), `${key}: build/music.py`); }
+test('all music and all sounds are there', () => {
+  for (const key of [...MISSIONS.map(m => m.key), 'lobby', 'end', ...readFileSync('public/host.js', 'utf8').match(/QUIET = \{([^}]+)/)[1].match(/quiet\w+/g)]) assert.ok(existsSync(`public/music/${key}.mp3`), `${key}: build/music.py`);
   const SFX = readFileSync('public/sound.js', 'utf8').match(/SFX = '([^']+)'/)[1].split(' ');   // not imported: its timer would never let the tests end
   for (const k of SFX) assert.ok(existsSync(`public/sfx/${k}.mp3`), k); assert.equal(readdirSync('public/sfx').length, SFX.length);
 });

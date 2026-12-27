@@ -8,7 +8,7 @@ export const T = {
     scan: 'Scan to join', or: 'or', nowifi: 'Connect this computer to wifi', starting: 'Starting...',
     from: 'From', task: 'What to do', ready: 'Press READY on your phone',
     won: 'Hallelujah!', time: 'Time: {n} s', best: 'New record: {n} s',
-    blame: { shout: '{who} shouted too early!', sang: '{who} sang!', moved: '{who} moved!', fell: '{who} fell!', alone: '{who} jumped! Wait to be thrown', spilled: '{who} spilled the water!', seen: 'A guard saw {who}!', early: '{who} was too early!', late: '{who} was too late!', kept: '{who} kept some bread. Now it has worms!', slow: '{who} was left behind!', pulled: '{who} did not let go!' },
+    blame: { shout: '{who} shouted too early!', sang: '{who} sang!', moved: '{who} moved!', fell: '{who} fell!', alone: '{who} jumped! Wait to be thrown', spilled: '{who} spilled the water!', seen: 'A guard saw {who}!', early: '{who} was too early!', late: '{who} was too late!', kept: '{who} kept some bread. Now it has worms!', slow: '{who} was left behind!', pulled: '{who} did not let go!', talk: '{who} spoke at the same time!', up: '{who} came up too early!' }, halfway: 'Halfway! From now on you start again here', fromhalf: 'You start again from halfway.',
     prize: { flown: ['Frequent flyer', 'thrown {n}x'], splash: ['Friend of the fish', 'in the water {n}x'], blame: ['It was not me!', '{n} mistakes'], bonk: ['Oh, sorry!', 'knocked over {n}'], aim: ['Eye of David', '{n} direct hits'], lift: ['Good shepherd', 'carried friends {n}x'], hurl: ['Arms of Samson', 'threw friends {n}x'], calm: ['Peacemaker', 'no mistakes'] }, end: 'The journey is complete', end2: 'Well done, everyone!',
     menu: {
       title: 'Bible Buddies', paused: 'Paused', play: 'Start', missions: 'Missions', players: 'Players', settings: 'Settings', help: 'How to play', quit: 'Quit',
@@ -102,17 +102,17 @@ export const T = {
       },
       wall: {
         name: 'The Walls of Jerusalem', from: 'Nehemiah 1-6',
-        story: 'The walls of Jerusalem are broken. Nehemiah and the people build them up together in fifty-two days.',
-        how: ['Push the big stones into the gaps. The number on a stone shows how many more must push', 'Stand on a plate to hold the gate open for the others'],
+        story: 'The walls of Jerusalem are broken. Nehemiah and the people build them up again in fifty-two days, and enemies want to stop them.',
+        how: ['Fill the gaps: push the two big stones in first, then carry stones', 'When the trumpet sounds, everyone runs to it, before the enemies come'],
+        base: 'Day {d} of 52: push the big stones into the gaps', build: 'Day {d} of 52: carry stones into the gaps', horn: 'The trumpet! Everyone run to it', guard: 'Half keep watch at the arrows, half build', high: 'Day {d} of 52: THROW stones up onto the wall', run: 'Run to the trumpet!', put: 'Take it to a gap', up: 'Stand at a gap and THROW it up', watch: 'You keep watch. Stay here', go: 'After 52 days the wall is finished!', lost: 'The enemies were faster! Run to the trumpet, and keep watch',
         film: [['Nehemiah lived far away from Jerusalem, at the court of the king of Persia.', 'One day he heard: the wall of Jerusalem is broken down and its gates are burned. He wept and prayed.'], ['He asked the king: let me go and build the city up again! And the king let him go.'], ['In Jerusalem many families helped, and each of them built a piece of the wall.', 'Their enemies wanted to attack them. So they worked with one hand and held a weapon in the other.'], ['After only fifty-two days the wall was finished.', 'Then even their enemies saw that God had helped them.']],
-        go: 'Follow the wall together', stone: 'Push the stone into the gap together', door: 'Some hold the gate open, the others go through. Then change', lift: 'Everyone onto the platform',
       },
       shepherds: {
         name: 'To Bethlehem!', from: 'Luke 2',
         story: 'An angel tells the shepherds that the Savior is born. The sign is a baby wrapped in cloths, lying in a manger. They hurry to find him.',
-        how: ['It is dark. Stay close to the lamp. You can THROW it to a friend', 'In Bethlehem, two of you knock at each door with the lamp. The manger is behind one of them'],
+        how: ['It is dark. Stay close to the lamp. You can THROW it to a friend', 'In Bethlehem, take the lamp to each door and knock together. The manger is behind one of them'],
         film: [['Mary and Joseph had come to Bethlehem, but there was no room for them in the inn.', 'There Mary had her baby, Jesus. She wrapped him in cloths and laid him in a manger.'], ['That night shepherds were watching their sheep. Suddenly an angel stood before them, and it was bright all around.', 'The angel said: do not be afraid! Today your Savior is born, Christ the Lord. You will find him lying in a manger.'], ['Then many angels were with him. They praised God: glory to God in the highest, and peace on earth!'], ['They hurried to Bethlehem, and they found Mary and Joseph, and the baby in the manger.'], ['They told everyone what the angel had said about this child, and all were amazed.', 'Then they went back to their sheep and praised God for everything they had seen.']],
-        go: 'Go to Bethlehem. Stay close to the lamp', lamp: 'GRAB the lamp', knock: 'Two of you knock with the lamp: {n} of {of} doors', found: 'You found the baby in the manger! Everyone, come', light: 'You have the lamp. Light the way',
+        go: 'Go to Bethlehem. Stay close to the lamp', lamp: 'GRAB the lamp', knock: 'Lamp and {k} players to each door: {n} of {of} doors', found: 'You found the baby in the manger! Everyone, come', light: 'You have the lamp. Light the way',
       },
       roof: {
         name: 'Through the Roof', from: 'Mark 2', act: 'LOWER',
@@ -152,9 +152,9 @@ export const T = {
       manna: {
         name: 'Bread from Heaven', from: 'Exodus 16',
         story: 'Every morning God gives bread in the desert, enough for one day. On the sixth day there is twice as much. The seventh day is for rest.',
-        how: ['Bring ONE for each player to the pot before it gets hot. On day 6, bring two for each', 'Do not keep any in your hands. On day 7, nobody moves'],
+        how: ['Bring ONE for each player to the pot. On day 2 the sun melts them, so be quick', 'On day 6, everyone brings TWO. Keep none in your hands. On day 7, nobody moves'],
+        gather: 'Day 1: one for each player into the pot. {n} of {of}', melt: 'Day 2: hurry, the sun melts it! {n} of {of}', pass: 'Day {d}', double: 'Day 6: everyone brings two. {n} of {of}', enough: 'Enough for today. Do not keep any', again: 'The same day again!', rest: 'Day 7: nobody moves', have: 'Take it to the pot, if more is needed', help: 'You brought yours. Help the others',
         film: [['The people of Israel were walking through the desert, and they were hungry.', 'They complained to Moses: in Egypt we had enough bread. Here we will starve!'], ['God said to Moses: I will let bread rain from heaven for you.'], ['In the morning something small and white lay on the ground, as thin as frost.', 'The people asked: what is it? Moses said: it is the bread that God gives you to eat.'], ['Everyone took as much as they needed for one day, and nobody had too little.', 'On the sixth day they gathered twice as much, because the seventh day was the day of rest.', 'They called it manna. It tasted like wafers with honey, and God gave it to them for forty years.']],
-        gather: 'Day {d}: one for each player into the pot. {n} of {of}', double: 'Day 6: two for each player into the pot. {n} of {of}', enough: 'Enough for today. Do not keep any', rest: 'Day 7: nobody moves', have: 'Take it to the pot, if more is needed',
       },
       gideon: {
         name: 'Torches in the Jars', from: 'Judges 6-7',
@@ -164,18 +164,19 @@ export const T = {
         sneak: 'Take a jar to every place: {n} of {of}', now: 'Now all THROW together!', go: 'The whole camp runs away!', jar: 'Take your jar to a free place',
       },
       naaman: {
-        name: 'Seven Times in the Jordan', from: '2 Kings 5', act: 'DIP',
-        story: 'Naaman, captain of the army of Syria, has leprosy. Elisha sends him word: wash seven times in the Jordan, and you will be clean.',
-        how: ['Everyone into the river. When the ring closes, all press DIP together', 'Do it seven times. If someone is too early, you lose one'],
+        name: 'Seven Times in the Jordan', from: '2 Kings 5', act: 'DIP', speak: 'SPEAK',
+        story: 'Naaman, captain of the army of Syria, has leprosy. Elisha sends him word: wash seven times in the Jordan. Naaman is angry and goes away.',
+        how: ['Go to Naaman and press SPEAK, one after another. If two speak at once, he hears neither', 'In the river, press DIP together when the ring closes. Seven times'],
+        angry: 'Naaman goes home! SPEAK to him, one after another', grumble0: 'He did not even come out to me!', grumble1: 'Are not the rivers of Damascus better?', closer: 'Go closer to Naaman', turn: 'SPEAK, but not at the same time as the others', said: 'He heard you. Now the others', walk: 'He listens! Go with him to the river',
+        in: 'Everyone into the river', dip: 'Press DIP when the ring closes. {n} of 7', flow: 'The current pulls! DIP when the ring closes. {n} of 7', hold: 'When the ring closes, HOLD DIP and stay down. {n} of 7', fast: 'Now it goes fast! DIP. {n} of 7', wait: 'Watch the ring, then press DIP', long: 'Hold DIP until you come up again', go: 'Naaman is healed!', lost: 'Naaman went home! Speak to him sooner',
         film: [['Naaman was a great captain in the army of Syria. But he had leprosy, a terrible skin disease.'], ['A little girl from Israel had been taken captive, and she worked in his house.', 'She said: if only my master would go to the prophet in Samaria! He would heal him.'], ['So Naaman went to the prophet Elisha. But Elisha only sent a messenger: wash seven times in the Jordan, and you will be clean!', 'Naaman was angry. But his servants said: you would have done something hard. So do this easy thing!'], ['So he went down to the river Jordan and dipped himself in the water, seven times.', 'And his skin became clean, like the skin of a child.'], ['He went back to Elisha and said: now I know that there is no God in all the world except in Israel.']],
-        in: 'Everyone into the river', dip: 'Press DIP when the ring closes: {n} of 7', go: 'Naaman is healed!', wait: 'Watch the ring, then press DIP',
       },
       sheep: {
         name: 'The Lost Sheep', from: 'Luke 15',
         story: 'A shepherd has a hundred sheep, and one is lost. He leaves the ninety-nine and looks for it until he finds it.',
-        how: ['Find the lost sheep. To get up high, jump from the head of a friend', 'Carry it home, and do not let it run away. At the high ledge, THROW it up'],
+        how: ['Stand still at a bush to look behind it. Listen: the closer you are, the louder the sheep', 'Carry it home. It is heavy: THROW it to a friend before you get tired'],
+        seek: 'Find the lost sheep. Stand still at a bush to look', climb: 'Look up there too: jump from the head of a friend', far: 'You hear it far away', warm: 'You hear it. It is not far', near: 'You hear it very close!', catch: 'GRAB the sheep!', carry: 'Carry the sheep home. Take turns', dark: 'It is dark. Stay together, and take turns', ledge: 'THROW the sheep up, then climb up', have: 'You carry the sheep', heavy: 'It gets heavy! THROW it to a friend', rest: 'You are tired. Now a friend carries it', go: 'Everyone into the house!',
         film: [['The Pharisees and the scribes grumbled about Jesus: he welcomes sinners and eats with them!', 'So he told them a story: a man has a hundred sheep, and he loses one of them.'], ['He leaves the ninety-nine and goes to look for the lost one, until he finds it.'], ['Then he is so happy that he lays it on his shoulders and carries it home.', 'At home he calls his friends and neighbors: be glad with me, I have found my lost sheep!'], ['Jesus said: it is just the same in heaven. There is great joy when one sinner turns back to God.']],
-        seek: 'Find the lost sheep', climb: 'Jump from the head of a friend to get up', catch: 'GRAB the sheep!', carry: 'Carry the sheep home', ledge: 'THROW the sheep up, then climb up', gate: 'One stands on the plate, the others go through', go: 'Everyone into the house!', have: 'You have the sheep',
       },
       palm: {
         name: 'Hosanna!', from: 'Luke 19, Matthew 21',
@@ -194,9 +195,9 @@ export const T = {
       fish: {
         name: 'One Hundred and Fifty-Three', from: 'John 21', act: 'PULL',
         story: 'The disciples fish all night and catch nothing. In the morning Jesus calls from the beach: cast the net on the right side of the boat.',
-        how: ['GRAB the net and THROW it over the side of the boat', 'On the beach, hold PULL while the water comes in. Let go when it flows back'],
+        how: ['GRAB the net and THROW it out. When it is full, lean to the other side, so the boat does not tip over', 'On the beach, hold PULL while the water comes in. Let go when it flows back'],
+        night: 'THROW the net into the water', right: 'THROW the net out on the RIGHT side', row: 'The net is full! Run to the side of the arrow', left: 'To the LEFT', right2: 'To the RIGHT', pull: 'Hold PULL. {n} of 153', hold: 'Let go! The water flows back. {n} of 153', shore: 'Go onto the beach', landed: '153 big fish, and the net is not torn!', meal: 'Bring fish to the fire. They are slippery: THROW them on! {n} of {of}', go: 'Come and have breakfast!', lost: 'The boat tipped over! Run to the other side',
         film: [['Jesus had risen from the dead. One evening Peter and six other disciples went fishing.', 'But all night long they caught nothing.'], ['In the morning a man stood on the beach. They did not know that it was Jesus.', 'He asked: have you anything to eat? They answered: no.', 'He said: cast the net on the right side of the boat, and you will find fish!'], ['They did it, and there were so many fish in the net that they could not pull it in.', 'Then one of them said: it is the Lord! And Peter jumped into the water to get to him.'], ['On the beach a fire was burning, with fish and bread. They counted one hundred and fifty-three big fish in the net.', 'Jesus said: come and have breakfast! And now they all knew who he was.']],
-        night: 'THROW the net into the water', right: 'THROW the net out on the RIGHT side', row: 'The net is full! Wait until you reach the beach', pull: 'Hold PULL: {n} of 153', hold: 'Let go! The water flows back. {n} of 153', shore: 'Go onto the beach', go: '153 big fish, and the net is not torn!',
       },
       malta: {
         name: 'Shipwreck at Malta', from: 'Acts 27-28',
@@ -213,7 +214,7 @@ export const T = {
     scan: 'Olvasd be a kódot', or: 'vagy', nowifi: 'Csatlakoztasd a gépet a wifihez', starting: 'Indulás...',
     from: 'Innen', task: 'A feladat', ready: 'Nyomjatok KÉSZ-t a telefonon',
     won: 'Halleluja!', time: 'Idő: {n} mp', best: 'Új rekord: {n} mp',
-    blame: { shout: '{who} túl korán kiáltott!', sang: '{who} énekelt!', moved: '{who} megmozdult!', fell: '{who} leesett!', alone: '{who} ugrott! Várd meg, amíg dobnak', spilled: '{who} kiöntötte a vizet!', seen: 'Egy őr meglátta: {who}!', early: '{who} túl korán nyomta!', late: '{who} elkésett!', kept: '{who} eltett a kenyérből. Megkukacosodott!', slow: '{who} lemaradt!', pulled: '{who} nem engedte el!' },
+    blame: { shout: '{who} túl korán kiáltott!', sang: '{who} énekelt!', moved: '{who} megmozdult!', fell: '{who} leesett!', alone: '{who} ugrott! Várd meg, amíg dobnak', spilled: '{who} kiöntötte a vizet!', seen: 'Egy őr meglátta: {who}!', early: '{who} túl korán nyomta!', late: '{who} elkésett!', kept: '{who} eltett a kenyérből. Megkukacosodott!', slow: '{who} lemaradt!', pulled: '{who} nem engedte el!', talk: '{who} közbevágott!', up: '{who} túl korán jött fel!' }, halfway: 'Félút! Mostantól innen kezditek újra', fromhalf: 'A félúttól kezditek újra.',
     prize: { flown: ['Törzsutas', '{n}x repült'], splash: ['A halak barátja', '{n}x volt a vízben'], blame: ['Nem én voltam!', '{n} hiba'], bonk: ['Jaj, bocsánat!', '{n} embert döntött fel'], aim: ['Dávid szeme', '{n} telitalálat'], lift: ['Jó pásztor', '{n}x vitte a barátait'], hurl: ['Sámson karja', '{n}x dobott el valakit'], calm: ['Békességszerző', 'nem hibázott'] }, end: 'Az utazás véget ért', end2: 'Szép munka, mindenki!',
     menu: {
       title: 'Bible Buddies', paused: 'Szünet', play: 'Indítás', missions: 'Küldetések', players: 'Játékosok', settings: 'Beállítások', help: 'Játékszabály', quit: 'Kilépés',
@@ -307,17 +308,17 @@ export const T = {
       },
       wall: {
         name: 'Jeruzsálem falai', from: 'Nehémiás 1-6',
-        story: 'Jeruzsálem falai romokban vannak. Nehémiás és a nép együtt, ötvenkét nap alatt építi fel őket.',
-        how: ['Toljátok a nagy köveket a résekbe. A szám mutatja, hány ember kell még a toláshoz', 'Álljatok a lapra, és tartsátok nyitva a kaput a többieknek'],
+        story: 'Jeruzsálem falai romokban vannak. Nehémiás és a nép ötvenkét nap alatt újra felépíti őket, de az ellenség meg akarja állítani a munkát.',
+        how: ['Töltsétek ki a réseket: előbb toljátok be a két nagy követ, aztán hordjatok köveket', 'Ha megszólal a kürt, mindenki fusson oda, mielőtt odaér az ellenség'],
+        base: '{d}. nap az 52-ből: toljátok a nagy köveket a résekbe', build: '{d}. nap az 52-ből: hordjatok köveket a résekbe', horn: 'A kürt! Mindenki fusson oda', guard: 'A fele őrködjön a nyilaknál, a fele építsen', high: '{d}. nap az 52-ből: DOBJÁTOK fel a köveket a falra', run: 'Fuss a kürthöz!', put: 'Vidd egy réshez', up: 'Állj egy réshez, és DOBD fel', watch: 'Te őrködsz. Maradj itt', go: '52 nap után kész a fal!', lost: 'Az ellenség gyorsabb volt! Fussatok a kürthöz, és őrködjetek',
         film: [['Nehémiás messze élt Jeruzsálemtől, a perzsa király udvarában.', 'Egy nap meghallotta: Jeruzsálem fala romokban hever, a kapui leégtek. Sírt és imádkozott.'], ['Azt kérte a királytól: engedj el, hadd építsem fel újra a várost! És a király elengedte.'], ['Jeruzsálemben sok család segített, és mindegyik megépített egy darabot a falból.', 'Az ellenségeik meg akarták támadni őket. Ezért egyik kezükkel dolgoztak, a másikban fegyvert tartottak.'], ['Mindössze ötvenkét nap alatt elkészült a fal.', 'Ekkor még az ellenségeik is belátták, hogy Isten segített nekik.']],
-        go: 'Menjetek együtt a fal mentén', stone: 'Toljátok együtt a követ a résbe', door: 'Néhányan tartsák nyitva a kaput, a többiek menjenek át. Aztán cseréljetek', lift: 'Mindenki az emelőre',
       },
       shepherds: {
         name: 'Irány Betlehem!', from: 'Lukács 2',
         story: 'Egy angyal elmondja a pásztoroknak, hogy megszületett az Üdvözítő. A jel egy bepólyált kisgyermek a jászolban. Sietnek megkeresni.',
-        how: ['Sötét van. Maradjatok a lámpás közelében. Egy barátodnak is DOBHATOD', 'Betlehemben ketten kopogjatok minden ajtón a lámpással. Az egyik mögött van a jászol'],
+        how: ['Sötét van. Maradjatok a lámpás közelében. Egy barátodnak is DOBHATOD', 'Betlehemben vigyétek a lámpást minden ajtóhoz, és kopogjatok együtt. Az egyik mögött van a jászol'],
         film: [['Mária és József Betlehembe érkezett, de a szálláson nem volt számukra hely.', 'Ott szülte meg Mária a gyermekét, Jézust. Bepólyálta, és jászolba fektette.'], ['Azon az éjszakán pásztorok őrizték a nyájukat. Egyszer csak egy angyal állt meg előttük, és fényesség vette őket körül.', 'Az angyal azt mondta: ne féljetek! Ma megszületett az Üdvözítőtök, az Úr Krisztus. Jászolban fekve találjátok meg.'], ['Ekkor sok angyal vette körül, és dicsérték Istent: dicsőség a magasságban Istennek, és a földön békesség!'], ['Siettek Betlehembe, és megtalálták Máriát, Józsefet és a jászolban fekvő kisgyermeket.'], ['Mindenkinek elmondták, mit mondott az angyal erről a gyermekről, és mindenki elcsodálkozott.', 'Aztán visszatértek, és dicsőítették Istent mindazért, amit láttak.']],
-        go: 'Menjetek Betlehembe. Maradjatok a lámpás közelében', lamp: 'FOGJÁTOK MEG a lámpást', knock: 'Ketten kopogjatok a lámpással: {n} / {of} ajtó', found: 'Megtaláltátok a kisgyermeket a jászolban! Gyertek mind', light: 'Nálad a lámpás. Világíts a többieknek',
+        go: 'Menjetek Betlehembe. Maradjatok a lámpás közelében', lamp: 'FOGJÁTOK MEG a lámpást', knock: 'A lámpás és {k} játékos minden ajtóhoz: {n} / {of} ajtó', found: 'Megtaláltátok a kisgyermeket a jászolban! Gyertek mind', light: 'Nálad a lámpás. Világíts a többieknek',
       },
       roof: {
         name: 'A tetőn át', from: 'Márk 2', act: 'ENGEDD',
@@ -357,9 +358,9 @@ export const T = {
       manna: {
         name: 'Kenyér az égből', from: '2Mózes 16',
         story: 'Isten minden reggel kenyeret ad a pusztában, egy napra elegendőt. A hatodik napon kétszer annyit. A hetedik nap a pihenésé.',
-        how: ['Vigyetek játékosonként EGYET a fazékba, mielőtt meleg lesz. A 6. napon kettőt', 'Ne maradjon a kezetekben. A 7. napon senki se mozogjon'],
+        how: ['Vigyetek játékosonként EGYET a fazékba. A 2. napon elolvad a napon, siessetek', 'A 6. napon mindenki KETTŐT visz. Ne maradjon a kezetekben. A 7. napon senki se mozogjon'],
+        gather: '1. nap: játékosonként egyet a fazékba. {n} / {of}', melt: '2. nap: siessetek, elolvad a napon! {n} / {of}', pass: '{d}. nap', double: '6. nap: mindenki kettőt visz. {n} / {of}', enough: 'Mára elég. Ne tegyetek el belőle', again: 'Ugyanaz a nap még egyszer!', rest: '7. nap: senki se mozogjon', have: 'Vidd a fazékba, ha kell még', help: 'A tied megvan. Segíts a többieknek',
         film: [['Izrael népe a pusztában vándorolt, és éhes volt.', 'Panaszkodtak Mózesnek: Egyiptomban volt elég kenyerünk. Itt éhen halunk!'], ['Isten azt mondta Mózesnek: kenyeret hullatok nektek az égből.'], ['Reggel valami apró, fehér dolog hevert a földön, vékony, mint a dér.', 'Az emberek azt kérdezték: mi ez? Mózes azt mondta: ez az a kenyér, amelyet Isten ad nektek.'], ['Mindenki annyit szedett, amennyi egy napra kellett neki, és senkinek sem volt kevés.', 'A hatodik napon kétszer annyit szedtek, mert a hetedik nap a nyugalom napja volt.', 'Mannának nevezték el. Olyan íze volt, mint a mézes süteménynek, és Isten negyven évig adta nekik.']],
-        gather: '{d}. nap: játékosonként egyet a fazékba. {n} / {of}', double: '6. nap: játékosonként kettőt a fazékba. {n} / {of}', enough: 'Mára elég. Ne tegyetek el belőle', rest: '7. nap: senki se mozogjon', have: 'Vidd a fazékba, ha kell még',
       },
       gideon: {
         name: 'Fáklyák a korsókban', from: 'Bírák 6-7',
@@ -369,18 +370,19 @@ export const T = {
         sneak: 'Vigyetek korsót minden helyre: {n} / {of}', now: 'Most DOBJÁTOK le mind egyszerre!', go: 'Az egész tábor menekül!', jar: 'Vidd a korsót egy szabad helyre',
       },
       naaman: {
-        name: 'Hétszer a Jordánban', from: '2Királyok 5', act: 'MERÜLJ',
-        story: 'Naamán, az arám sereg vezére leprás. Elizeus ezt üzeni neki: fürödj meg hétszer a Jordánban, és megtisztulsz.',
-        how: ['Mindenki a folyóba. Amikor bezárul a gyűrű, egyszerre nyomjátok meg: MERÜLJ', 'Hétszer kell. Ha valaki túl korán nyomja, egyet elvesztetek'],
+        name: 'Hétszer a Jordánban', from: '2Királyok 5', act: 'MERÜLJ', speak: 'BESZÉLJ',
+        story: 'Naamán, az arám sereg vezére leprás. Elizeus ezt üzeni neki: fürödj meg hétszer a Jordánban. Naamán haragszik, és elindul haza.',
+        how: ['Menjetek Naamánhoz, és egymás után nyomjátok meg: BESZÉLJ. Ha egyszerre szóltok, nem ért semmit', 'A folyóban, amikor bezárul a gyűrű, egyszerre: MERÜLJ. Hétszer'],
+        angry: 'Naamán hazamegy! BESZÉLJETEK vele, egymás után', grumble0: 'Még csak ki sem jött hozzám!', grumble1: 'Nem jobbak Damaszkusz folyói?', closer: 'Menj közelebb Naamánhoz', turn: 'BESZÉLJ, de ne egyszerre a többiekkel', said: 'Meghallgatott. Most a többiek', walk: 'Hallgat rátok! Menjetek vele a folyóhoz',
+        in: 'Mindenki a folyóba', dip: 'Amikor bezárul a gyűrű: MERÜLJ. {n} / 7', flow: 'Visz a sodrás! Amikor bezárul a gyűrű: MERÜLJ. {n} / 7', hold: 'Amikor bezárul a gyűrű, TARTSD nyomva, és maradj lent. {n} / 7', fast: 'Most gyors lesz! MERÜLJ. {n} / 7', wait: 'Figyeld a gyűrűt, aztán MERÜLJ', long: 'Tartsd nyomva, amíg fel nem jöttök', go: 'Naamán meggyógyult!', lost: 'Naamán hazament! Szóljatok hozzá hamarabb',
         film: [['Naamán Szíria seregének nagy vezére volt. De leprás volt: szörnyű bőrbetegségben szenvedett.'], ['A házában egy izraeli kislány szolgált, akit fogságba hurcoltak.', 'Azt mondta: bárcsak elmenne az uram a samáriai prófétához! Ő meggyógyítaná.'], ['Naamán elment Elizeus prófétához. De Elizeus csak egy követet küldött ki: fürödj meg hétszer a Jordánban, és megtisztulsz!', 'Naamán megharagudott. De a szolgái azt mondták: ha nehezet kért volna, azt is megtennéd. Tedd meg hát ezt a könnyűt!'], ['Lement hát a Jordán folyóhoz, és hétszer megmerült a vízben.', 'És a bőre megtisztult, olyan lett, mint egy gyermeké.'], ['Visszament Elizeushoz, és azt mondta: most már tudom, hogy az egész földön nincs Isten, csak Izraelben.']],
-        in: 'Mindenki a folyóba', dip: 'Amikor bezárul a gyűrű: MERÜLJ. {n} / 7', go: 'Naamán meggyógyult!', wait: 'Figyeld a gyűrűt, aztán MERÜLJ',
       },
       sheep: {
         name: 'Az elveszett juh', from: 'Lukács 15',
         story: 'Egy pásztornak száz juha van, és egy elveszett. Otthagyja a kilencvenkilencet, és addig keresi, amíg meg nem találja.',
-        how: ['Keressétek meg az elveszett juhot. Magasra egy barátod fejéről tudsz felugrani', 'Vigyétek haza, és ne engedjétek elszökni. A magas párkányra DOBJÁTOK fel'],
+        how: ['Állj meg egy bokornál, hogy mögé nézz. Figyelj: minél közelebb vagy, annál hangosabb a juh', 'Vigyétek haza. Nehéz: DOBD egy barátodnak, mielőtt elfáradsz'],
+        seek: 'Keressétek meg az elveszett juhot. Álljatok meg a bokroknál', climb: 'Oda is nézzetek fel: ugorj egy barátod fejéről', far: 'Messziről hallod', warm: 'Hallod. Nincs messze', near: 'Egészen közel hallod!', catch: 'FOGJÁTOK MEG a juhot!', carry: 'Vigyétek haza a juhot. Váltsátok egymást', dark: 'Sötét van. Maradjatok együtt, és váltsátok egymást', ledge: 'DOBJÁTOK fel a juhot, aztán menjetek utána', have: 'Te viszed a juhot', heavy: 'Egyre nehezebb! DOBD egy barátodnak', rest: 'Elfáradtál. Most egy barátod viszi', go: 'Mindenki be a házba!',
         film: [['A farizeusok és az írástudók zúgolódtak Jézus miatt: bűnösöket fogad magához, és együtt eszik velük!', 'Ezért elmondott nekik egy példázatot: egy embernek száz juha van, és elveszít egyet közülük.'], ['Otthagyja a kilencvenkilencet, és addig keresi az elveszettet, amíg meg nem találja.'], ['Akkor annyira örül, hogy a vállára veszi, és hazaviszi.', 'Otthon összehívja a barátait és a szomszédait: örüljetek velem, megtaláltam az elveszett juhomat!'], ['Jézus azt mondta: így van ez a mennyben is. Nagy az öröm, ha egyetlen bűnös megtér Istenhez.']],
-        seek: 'Keressétek meg az elveszett juhot', climb: 'Ugorj fel egy barátod fejéről', catch: 'FOGJÁTOK MEG a juhot!', carry: 'Vigyétek haza a juhot', ledge: 'DOBJÁTOK fel a juhot, aztán menjetek utána', gate: 'Egyikőtök álljon a lapra, a többiek menjenek át', go: 'Mindenki be a házba!', have: 'Nálad van a juh',
       },
       palm: {
         name: 'Hozsánna!', from: 'Lukács 19, Máté 21',
@@ -399,9 +401,9 @@ export const T = {
       fish: {
         name: 'Százötvenhárom', from: 'János 21', act: 'HÚZD',
         story: 'A tanítványok egész éjjel halásznak, és semmit sem fognak. Reggel Jézus a partról szól: vessétek ki a hálót a hajó jobb oldalán.',
-        how: ['FOGD MEG a hálót, és DOBD ki a hajó oldalán', 'A parton tartsátok nyomva: HÚZD, amíg jön a víz. Engedjétek el, amikor visszafolyik'],
+        how: ['FOGD MEG a hálót, és DOBD ki. Ha megtelt, menjetek a másik oldalra, hogy fel ne boruljon a hajó', 'A parton tartsátok nyomva: HÚZD, amíg jön a víz. Engedjétek el, amikor visszafolyik'],
+        night: 'DOBJÁTOK a hálót a vízbe', right: 'DOBJÁTOK ki a hálót a JOBB oldalon', row: 'Tele van a háló! Fussatok a nyíl oldalára', left: 'BALRA', right2: 'JOBBRA', pull: 'Tartsátok nyomva: HÚZD. {n} / 153', hold: 'Engedjétek el! Visszafolyik a víz. {n} / 153', shore: 'Menj ki a partra', landed: '153 nagy hal, és nem szakadt el a háló!', meal: 'Vigyetek halat a tűzre. Csúsznak: DOBJÁTOK rá! {n} / {of}', go: 'Jöjjetek, reggelizzetek!', lost: 'Felborult a hajó! Fussatok a másik oldalra',
         film: [['Jézus feltámadt a halálból. Egy este Péter és hat másik tanítvány halászni ment.', 'De egész éjjel semmit sem fogtak.'], ['Reggel egy férfi állt a parton. Nem tudták, hogy Jézus az.', 'Megkérdezte: van-e valami ennivalótok? Azt felelték: nincs.', 'Azt mondta nekik: vessétek ki a hálót a hajó jobb oldalán, és találtok!'], ['Kivetették, és annyi hal lett a hálóban, hogy nem bírták behúzni.', 'Ekkor egyikük azt mondta: az Úr az! Péter pedig a vízbe vetette magát, hogy hozzá menjen.'], ['A parton tűz égett, hal volt rajta, és kenyér. Százötvenhárom nagy halat számoltak meg a hálóban.', 'Jézus azt mondta: jöjjetek, reggelizzetek! És már mind tudták, hogy ő az.']],
-        night: 'DOBJÁTOK a hálót a vízbe', right: 'DOBJÁTOK ki a hálót a JOBB oldalon', row: 'Tele van a háló! Várjatok, amíg a partra értek', pull: 'Tartsátok nyomva: HÚZD. {n} / 153', hold: 'Engedjétek el! Visszafolyik a víz. {n} / 153', shore: 'Menj ki a partra', go: '153 nagy hal, és nem szakadt el a háló!',
       },
       malta: {
         name: 'Hajótörés Máltánál', from: 'ApCsel 27-28',

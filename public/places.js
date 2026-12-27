@@ -2,9 +2,9 @@
 import { W, H } from './game.js';
 import { TAU, INK, PAPER, PENCIL, RED, YELLOW, GREEN, BLUE, seed, line, bar, shape, oval, box, dot } from './pen.js';
 import { CAST, hero } from './heroes.js';
-import { animal, arrow, folk, glow, meter, text, water } from './art.js';
+import { animal, arrow, card, folk, glow, meter, text, water } from './art.js';
 
-const pencil = (c, p, w = 3) => line(c, p, w, PENCIL), WOOD = '#a06c44', PLANK = '#d3a26b', STONE = '#ddd8cd';
+const pencil = (c, p, w = 3) => line(c, p, w, PENCIL), left = (c, x, y, n) => { seed('left'); shape(c, oval(x, y, 27, 27, 12), YELLOW, { w: 4 }); text(c, `${n}`, x, y + 2, 40); }, WOOD = '#a06c44', PLANK = '#d3a26b', STONE = '#ddd8cd';
 
 // ---------- small parts, also for the films ----------
 export function fire(c, x, y, t, s = 1) {
@@ -84,6 +84,12 @@ export const PAINT = {   // painted once, with the ground
     const g = L.GATE; for (let x = g - 60; x < L.width; x += 128) for (let y = 0; y < 5; y++) if (!(x >= g + 60 && x < g + 200 && y < 3)) shape(c, box(x + (y % 2) * 14, 900 - (y + 1) * 78, 122, 76), PAPER, { w: 4 });
     shape(c, [[g + 52, 900], [g + 52, 900], [g + 52, 720], [g + 135, 640], [g + 218, 720], [g + 218, 900], [g + 218, 900]], '#f9e3a3', { w: 6 });
   },
+  naaman(c, L) {   // Elisha's house, where he did not come out
+    const x = L.O - 560; seed('elisha'); shape(c, box(x, 700, 250, 200), PAPER, { w: 4, ink: PENCIL }); shape(c, box(x - 14, 678, 278, 26), PAPER, { w: 4, ink: PENCIL }); shape(c, box(x + 90, 780, 74, 120), PAPER, { w: 4, ink: PENCIL });
+  },
+  wall(c, L) {   // what still stands of the wall
+    let x = -20; for (const q of [...L.gaps, { x: W + 90 }]) { const x1 = q.x - 66; seed('stands' + x); shape(c, box(x, 560, x1 - x, 340), '#f1ede3', { w: 4, ink: PENCIL }); for (let y = 0; y < 5; y++) for (let X = x + 30 + (y % 2) * 60; X < x1 - 40; X += 130) pencil(c, [[X, 610 + y * 62], [X + 56, 611 + y * 62]]); x = q.x + 66; }
+  },
   tomb(c, L) { garden(c, L.goal.x + 110, L.Y); for (let x = 700; x < L.width - 1400; x += 780) { seed('olive' + x); pencil(c, [[x, L.Y - 4], [x + 6, L.Y - 90]], 6); pencil(c, [...oval(x + 4, L.Y - 140, 70, 52, 12), [x + 74, L.Y - 140]]); } },
 };
 export const SCENES = {
@@ -93,7 +99,7 @@ export const SCENES = {
     if (L.openAt === null && L.gathered) arrow(c, L.X, 700, 'down', t);
   },
   manna(c, L, t) {
-    const k = Math.min(1, (t - L.dayAt) / L.noon), hot = L.day < 7 && k > .7; seed('sunny'); const x = 260 + k * 1400, y = 520 - Math.sin(k * Math.PI * .5) * 280; glow(c, x, y, 260, undefined, .35 + k * .3); shape(c, oval(x, y, 54, 54, 16), hot ? '#eb8a45' : YELLOW, { w: 5 });
+    const fast = L.shown > L.day, k = fast ? ((t - L.doneAt - .6) / .7) % 1 : Math.min(1, (t - L.dayAt) / L.noon), hot = L.day < 7 && !fast && (L.day === 2 || k > .7); seed('sunny'); const x = 260 + k * 1400, y = 520 - Math.sin(k * Math.PI * .5) * 280; glow(c, x, y, 260, undefined, .35 + k * .3); shape(c, oval(x, y, 54, 54, 16), hot ? '#eb8a45' : YELLOW, { w: 5 });
     pot(c, L.X, 900, L.day === 7 ? 1 : L.full / L.need);
   },
   gideon(c, L, t) {
@@ -102,20 +108,47 @@ export const SCENES = {
     if (f) for (let i = 0; i < 6; i++) { const d = i % 2 ? 1 : -1; soldier(c, L.X + d * (20 + i * 26 + f * (1 + i * .07)), 898 - Math.abs(Math.sin(t * 14 + i)) * 12, i, { arms: false }); }
     fire(c, L.X, 900, t, 1.1);
   },
+  wall(c, L, t) {
+    for (const q of L.gaps) {   // the big stone below, then what everybody carries, and later the upper half
+      seed('gap' + q.x); let y = 900; const row = h => { y -= h; shape(c, box(q.x - 64, y, 128, h), STONE, { w: 4 }); };
+      if (q.base) row(96); for (let i = 0; i < q.n; i++) row(104 / L.CAP); for (let i = 0; i < q.up; i++) row(140 / L.MORE);
+      if (L.wonAt === null && !L.horn) { if (!q.base) arrow(c, q.x, 690, 'down', t); else if (L.open4(q)) left(c, q.x, y - 46, L.guard ? L.MORE - q.up : L.CAP - q.n); }
+    }
+    for (const q of L.posts) { if (q.on < q.need && L.wonAt === null) { arrow(c, q.x, 590, 'down', t, RED); if (q.need > 1) left(c, q.x + 74, 590, q.need - q.on); } if (q.risk > 0) meter(c, q.x, 640, q.risk, RED); }
+    const age = L.horn ? t - L.horn.at : t - L.repelledAt, k = L.horn ? age / L.TIME : 1 - age / 1.5;   // they come from both sides, and turn back
+    if (k > 0) { const x = L.horn?.x ?? L.lastHorn ?? 960; for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const from = d < 0 ? -60 : W + 60, X = from + (x + d * 200 - from) * k + d * i * 44; soldier(c, X, 898 - Math.abs(Math.sin(t * 12 + i)) * 8, i, { s: 1.2, col: '#6d6a78' }); } L.lastHorn = x; }
+    if (L.horn) { const { x } = L.horn; seed('horn'); for (const d of [-1, 1]) { bar(c, [[x + d * 170, 900], [x + d * 170, 800]], 7, WOOD, 3.5); shape(c, [[x + d * 170, 802], [x + d * 112, 818], [x + d * 112, 818], [x + d * 170, 838]], YELLOW, { w: 4 }); } folk(c, x, 898, 1, { s: 1.35, beard: true }); shape(c, [[x + 16, 832], [x + 44, 812], [x + 60, 780], [x + 86, 772], [x + 86, 772], [x + 76, 812], [x + 50, 838], [x + 18, 842]], '#f3e3bd', { w: 4 }); arrow(c, x, 650, 'down', t); }
+  },
   naaman(c, L, t) {
-    [[110, 0], [186, 3], [1740, 1]].forEach(([x, i]) => folk(c, x, 898, i, { s: 1.35, beard: i === 1, up: L.healedAt !== null }));
+    for (const d of [0, 74]) animal(c, 60 + d, 899, 8, t, 1.7, 1);   // his horses, and the way home
+    [[110, 0], [186, 3], [1740, 1]].forEach(([x, i]) => folk(c, L.O + x, 898, i, { s: 1.35, beard: i === 1, up: L.healedAt !== null }));
     for (const d of [-1, 1]) { const x = L.X + d * L.WIDE; seed('reed' + d); for (const q of [-12, 0, 13]) { line(c, [[x + q, 960], [x + q * 1.5, 800 + Math.abs(q) * 2]], 5, GREEN); } }
-    const age = t - (L.dipAt ?? -9), down = age < .9 ? Math.sin(age / .9 * Math.PI) * 130 : 0; naamanMan(c, L.X, 962 + down, 2.35, L.healedAt !== null, L.healedAt !== null && !down);
-    if (L.beatAt !== null && L.healedAt === null) {
-      const left = L.beatAt - t, r = 58 + Math.max(-6, left / L.beat * 170), ok = Math.abs(left) < L.OK; c.lineWidth = 15; c.strokeStyle = INK; c.beginPath(); c.arc(L.X, 560, 58, 0, TAU); c.stroke(); c.lineWidth = 8; c.strokeStyle = ok ? GREEN : YELLOW; c.stroke();
+    if (L.stage !== 'river') {
+      const { x } = L.man; naamanMan(c, x, 898 - Math.abs(Math.sin(L.man.walk)) * 8, 2.1, false, false);
+      if (L.stage === 'angry') { c.font = '40px "Buddies Hand", system-ui, sans-serif'; const w = c.measureText(L.says).width + 80, X = Math.max(L.cam + 20, Math.min(L.cam + W - w - 20, x - w / 2)); card(c, X, 520, w, 84, PAPER, [x, 60]); text(c, L.says, X + w / 2, 564, 40, RED); arrow(c, x - 170, 700, 'left', t, RED); }
+      return;
+    }
+    const age = t - (L.dipAt ?? -9), down = L.under !== null ? 130 : age < .9 ? Math.sin(age / .9 * Math.PI) * 130 : 0; naamanMan(c, L.X, 962 + down, 2.35, L.healedAt !== null, L.healedAt !== null && !down);
+    if (L.dips > 1 && L.healedAt === null) arrow(c, L.X + L.WIDE + 70, 880, 'right', t, BLUE);
+    if (L.under !== null) meter(c, L.X, 560, 1 - (t - L.under) / L.HOLD, GREEN);
+    else if (L.beatAt !== null && L.healedAt === null) {
+      const rest = L.beatAt - t, r = 58 + Math.max(-6, rest / L.beat * 170), ok = Math.abs(rest) < L.OK; c.lineWidth = 15; c.strokeStyle = INK; c.beginPath(); c.arc(L.X, 560, 58, 0, TAU); c.stroke(); c.lineWidth = 8; c.strokeStyle = ok ? GREEN : YELLOW; c.stroke();
       c.lineWidth = 13; c.strokeStyle = INK; c.beginPath(); c.arc(L.X, 560, r, 0, TAU); c.stroke(); c.lineWidth = 6; c.strokeStyle = ok ? GREEN : RED; c.stroke();
     }
   },
-  sheep(c, L, t) { [[-150, 0], [-96, 1], [330, 2], [384, 3]].forEach(([d, i]) => folk(c, L.HOME + d, L.Y - 2 - (L.open ? Math.abs(Math.sin(t * 7 + i)) * 10 : 0), i, { s: 1.35, up: L.open, beard: i % 2 > 0 })); if (!L.found) arrow(c, L.lost.x + 28, L.lost.y - 60, 'down', t); },
+  sheep(c, L, t) {
+    for (const s of L.hide) {
+      seed('hide' + s.x); const h = s.open ? .45 : 1, shake = s.k > 0 && !s.open ? Math.sin(t * 30) * 4 : 0;
+      shape(c, [[-66, 0], [-72, -38], [-36, -72], [8, -60], [46, -76], [72, -34], [64, 0]].map(([a, b]) => [s.x + a + shake, s.y + b * h]), s.open ? '#dfe8cf' : '#b9d49c', { w: 5 });
+      if (s.k > 0 && !s.open) meter(c, s.x, s.y - 170, s.k, YELLOW);
+    }
+    [[-150, 0], [-96, 1], [330, 2], [384, 3]].forEach(([d, i]) => folk(c, L.HOME + d, L.Y - 2 - (L.open ? Math.abs(Math.sin(t * 7 + i)) * 10 : 0), i, { s: 1.35, up: L.open, beard: i % 2 > 0 }));
+    if (L.lost && !L.lost.by) arrow(c, L.lost.x + 28, L.lost.y - 60, 'down', t);
+  },
   palm(c, L, t) { const go = L.walking || L.arrivedAt !== null; rider(c, L.colt, 900, t, go ? t * 7 : 0); },
   tomb(c, L, t) { const k = L.far; seed('dawn'); const x = L.cam + 1560, y = 820 - k * 560; glow(c, x, y, 330, undefined, .4); shape(c, oval(x, y, 58, 58, 16), YELLOW, { w: 5 }); },
   fish(c, L, t) {
-    const n = L.net, S = L.SHORE; if (L.stage !== 'night') { fire(c, S + 470, 860, t, .8); small(c, S + 446, 838, .8); hero(c, { x: S + 590, y: 860, who: 12, t, scale: 1.35, face: -1, mood: L.landedAt === null ? 'idle' : 'happy' }); }
+    const n = L.net, F = L.FIRE; if (L.stage !== 'night') { fire(c, F, 860, t, .8); for (let i = 0; i <= L.served; i++) small(c, F - 24 + (i % 3) * 24, 838 - Math.floor(i / 3) * 16, .8); hero(c, { x: F + 112, y: 860, who: 12, t, scale: 1.35, face: -1, mood: L.landedAt === null ? 'idle' : 'happy' }); if (L.landedAt !== null && L.ateAt === null) arrow(c, F, 700, 'down', t); }
     if (L.stage !== 'row' && L.stage !== 'haul' && L.castAt !== null) net(c, n.x + 32, 922, 60, 0);
   },
   malta(c, L, t) { fire(c, L.SHORE + 620, 830, t, 1.1); [[520, 0], [730, 2], [790, 3]].forEach(([d, i]) => folk(c, L.SHORE + d, 828, i, { s: 1.35, up: i === 2 })); },
@@ -126,11 +159,11 @@ export const FRONT = {
     const m = L.lean; if (m && L.given < 7) { folk(c, m.x, 898, L.given, { s: 1.35, sad: true, beard: L.given % 2 > 0 }); arrow(c, m.x, 640, 'down', t); if (m.k) meter(c, m.x, 780, m.k, GREEN); }
     for (const o of L.things) if (t - o.born < 1) arrow(c, o.x + o.w / 2, 420, 'down', t);
   },
-  naaman(c, L, t) { c.save(); c.beginPath(); c.rect(332, 780, 1256, 320); c.clip(); water(c, 908, t); c.restore(); },
+  naaman(c, L, t) { c.save(); c.beginPath(); c.rect(L.O + 332, 780, 1256, 320); c.clip(); water(c, 908, t, L.cam); c.restore(); },
   fish(c, L, t) {
     c.save(); c.beginPath(); c.rect(0, 700, L.SHORE + 2, 400); c.clip(); water(c, L.water, t); c.restore();
     const n = L.net, S = L.SHORE;
-    if (L.stage === 'row' || L.stage === 'haul') { const y = L.landedAt === null ? 930 - 40 * L.count / L.ALL : 850; seed('haul'); net(c, n.x, y, 104, 9); line(c, [[n.x + 90, y - 20], [(n.x + S) / 2 + 60, 880], [S + 110, 830]], 6, WOOD); }
+    if (L.stage === 'row' || L.stage === 'haul') { const y = L.landedAt === null ? 930 - 40 * L.count / L.ALL : 850; seed('haul'); net(c, n.x, y, 104, 9); if (L.landedAt === null) line(c, [[n.x + 90, y - 20], [(n.x + S) / 2 + 60, 880], [S + 110, 830]], 6, WOOD); }
     if (L.stage !== 'haul' || L.landedAt !== null) return;
     // the wave on the beach shows when to pull
     const k = L.calm ? Math.min(1, L.beat / .5) : Math.max(0, 1 - (L.beat - L.IN) / .5), x = L.SHORE, w = 330 * k; if (w < 8) return;
@@ -158,9 +191,9 @@ export const PARTS = {
     if (i === 2) { bar(c, [[40, 0], [34, -330]], 13, PAPER, 5); shape(c, [[-120, -300], [-120, -300], [40, -318], [190, -290], [190, -290], [176, -200], [110, -150], [60, -190], [-30, -150], [-110, -190]], PAPER, { w: 5 }); }
     shape(c, [[0, 0], [0, 0], [s.w, 0], [s.w, 0], [s.w - 6, 60], [s.w + 4, 110], [s.w - 10, 170], [6, 170], [-6, 110], [8, 60]], PLANK, { w: 5.5 }); for (const y of [40, 84, 126]) line(c, [[8, y], [s.w - 10, y + 3]], 3); c.restore();
   },
-  boat(c, s) { boat(c, s.x, s.y, s.w); },
+  boat(c, s, L) { if (!L.tip) boat(c, s.x, s.y, s.w); },   // while it rolls, host.js draws it
 };
 export const THINGS = {
-  sheaf: (c, o, x, y) => sheaf(c, x, y), manna: (c, o, x, y, t) => wafer(c, x, y, o.worms, t), torch: (c, o, x, y, t) => { if (!o.broken) jar(c, x, y, true, t); }, cloak: (c, o, x, y) => cloak(c, x, y, o.i, o.leaf, !!o.by),
+  sheaf: (c, o, x, y) => sheaf(c, x, y), manna(c, o, x, y, t) { const k = o.by ? 1 : Math.max(.3, Math.min(1, (o.meltAt - t) / 3)); c.translate(x, y); c.scale(1, k); c.translate(-x, -y); wafer(c, x, y, o.worms, t); }, bigfish: (c, o, x, y) => small(c, x, y - 15, 1.45, BLUE), brick(c, o, x, y) { seed('brick' + o.born); shape(c, box(x - 25, y - 34, 50, 34), STONE, { w: 5 }); }, torch: (c, o, x, y, t) => { if (!o.broken) jar(c, x, y, true, t); }, cloak: (c, o, x, y) => cloak(c, x, y, o.i, o.leaf, !!o.by),
   net: (c, o, x, y) => { if (!o.fixed) net(c, x, y - 24, 44); },
 };

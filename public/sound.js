@@ -1,7 +1,7 @@
 // Things you could touch (water, stone, wood, lions) are recordings from sfx/; singing, bells and jumps are made here, live. Recorded choirs play instead of ours if their files are there. The music and the narrator are files. Two buses, music and sounds, each with its own volume.
 import { hz, SCALE } from './tunes.js';
 
-const SFX = 'splash1 splash2 splash3 water smash1 smash2 thud stones1 stones2 pebble fire page crack wood cloth ring swing roar growl step click'.split(' ');
+const SFX = 'splash1 splash2 splash3 water smash1 smash2 thud stones1 stones2 pebble fire page crack wood cloth ring swing roar growl step click horn baa'.split(' ');
 const level = { music: .6, sounds: .8 };
 let ac, bus = {}, hall, noise;
 export function unlock() {
@@ -109,7 +109,10 @@ const SOUNDS = {
   sleep: () => run([4, 2, 0], .12, { len: .3, vol: .07 }),
   roar: () => { hit('roar', .46); hit('growl', .28, { rate: .8, at: .05 }); },
   lever: () => { tone(200, { to: 120, len: .1, vol: .2, type: 'square', bright: 900 }); run([0, 2, 3, 5], .09, { len: .3, at: .15, type: 'triangle' }); },
-  lap: () => { for (const [f, at, len] of [[294, 0, .18], [392, .2, .18], [440, .4, .6]]) tone(f, { len, vol: .1, type: 'sawtooth', bright: 1500, at }); },
+  lap: () => hit('horn', .22),
+  horn: () => hit('horn', .3),
+  baa: far => hit('baa', [.65, .3, .1][far]),   // louder when somebody is close to it
+  half: () => run([0, 2, 4, 7], .11, { len: .5, vol: .1, type: 'triangle' }),
   page: () => { hit('page', .5); clips.heaven ? clip('heaven', .8) : [[62, 66, 69], [67, 71, 74], [69, 74, 78]].forEach((n, i) => sing(n, 'a', i * .55, i < 2 ? .6 : 1.4, .09, .25)); },
   end: () => { if (clips.hallelujah) clip('hallelujah', .8); else { hallelujah(0, 0); hallelujah(5, 3.8); } },
   win: () => (clips.hallelujah ? clip('hallelujah', .8, 4.4) : hallelujah(0, 0)),
@@ -123,14 +126,14 @@ const SOUNDS = {
 export function play(k, who) { if (SOUNDS[k]) { unlock(); SOUNDS[k](who); } }
 
 // ---------- music ----------
-// One piece for every mission, played by build/music.py on real instruments. Its last RING seconds fade away over the beginning of the next round.
+// One recording for every mission, and four of nature alone; build/music.py makes them ready. The last RING seconds fade away over the beginning of the next round.
 const RING = 7;
 let song = null;   // { key, out, buffer, next }
 export function music(key) {
   if ((song?.key ?? null) === key) return;
   if (song) { const { out } = song, t = ac.currentTime; out.gain.setTargetAtTime(0, t, .4); setTimeout(() => out.disconnect(), 3000); }
   song = null; if (!key) return;
-  unlock(); const mine = song = { key, out: ac.createGain() }; mine.out.connect(bus.duck);
+  unlock(); const mine = song = { key, out: ac.createGain() }; mine.out.connect(key.startsWith('quiet') ? bus.sounds : bus.duck);
   fetch(`music/${key}.mp3`).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { mine.buffer = b; }, () => { /* the game plays on without it */ });
 }
 setInterval(() => {
